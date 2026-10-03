@@ -1,0 +1,423 @@
+// ---------------------------------------------------------------------------
+// Baciid Enterprise — Prisma schema (PostgreSQL)
+//
+// Three logically separated domains share this database and branding:
+//   1. Corporate Website  (ContactInquiry, BlogPost, CmsContent)
+//   2. Cloud Commerce     (HostingPackage/Product, Domain, Order, Payment, ...)
+//   3. Customer Portal    (User, CustomerAccount, Subscription, SupportTicket)
+//
+// The TimeSheet Accountant application is a SEPARATE system and is intentionally
+// NOT modelled here.
+// ---------------------------------------------------------------------------
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  // Supabase: pooled URL for the app, direct URL for migrations.
+  directUrl = env("DIRECT_URL")
+}
+
+// ------------------------------ Enums --------------------------------------
+
+enum UserRole {
+  CUSTOMER
+  STAFF
+  ADMIN
+  SUPERADMIN
+}
+
+enum BillingCycle {
+  MONTHLY
+  YEARLY
+}
+
+enum OrderStatus {
+  CART
+  PENDING
+  PAID
+  PROVISIONING
+  ACTIVE
+  CANCELLED
+  REFUNDED
+}
+
+enum OrderItemType {
+  DOMAIN
+  HOSTING
+}
+
+enum ServiceStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  EXPIRED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  OVERDUE
+  VOID
+}
+
+enum DomainStatus {
+  AVAILABLE
+  REGISTERED
+  PENDING
+  EXPIRED
+  TRANSFERRED
+}
+
+enum TicketStatus {
+  OPEN
+  PENDING
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  CLOSED
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ------------------------------ Accounts -----------------------------------
+
+model User {
+  id            String           @id @default(cuid())
+  email         String           @unique
+  name          String?
+  phone         String?
+  role          UserRole         @default(CUSTOMER)
+  passwordHash  String?
+  emailVerified DateTime?
+  account       CustomerAccount?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([role])
+}
+
+model CustomerAccount {
+  id            String         @id @default(cuid())
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String         @unique
+  company       Company?       @relation(fields: [companyId], references: [id])
+  companyId     String?
+  orders        Order[]
+  services      CustomerService[]
+  invoices      Invoice[]
+  payments      Payment[]
+  subscriptions Subscription[]
+  tickets       SupportTicket[]
+  notifications Notification[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Company {
+  id        String            @id @default(cuid())
+  name      String
+  industry  String?
+  country   String            @default("Somalia")
+  website   String?
+  accounts  CustomerAccount[]
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+}
+
+// --------------------------- Hosting catalogue -----------------------------
+
+model HostingPackage {
+  id           String           @id @default(cuid())
+  slug         String           @unique
+  name         String
+  tagline      String?
+  description  String?
+  // Placeholder pricing — replace via reseller catalogue. Stored in minor units.
+  priceMonthly Int?
+  priceYearly  Int?
+  currency     String           @default("USD")
+  featured     Boolean          @default(false)
+  active       Boolean          @default(true)
+  sortOrder    Int              @default(0)
+  // Flexible specs (storage, bandwidth, etc.) without rigid columns.
+  specs        Json?
+  products     HostingProduct[]
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+// A provisioned hosting instance sold from a package.
+model HostingProduct {
+  id                String          @id @default(cuid())
+  package           HostingPackage  @relation(fields: [packageId], references: [id])
+  packageId         String
+  service           CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId         String          @unique
+  primaryDomain     String?
+  // Opaque reference returned by the reseller provisioning API.
+  providerReference String?
+  status            ServiceStatus   @default(PENDING)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+// ------------------------------ Domains ------------------------------------
+
+model Domain {
+  id            String              @id @default(cuid())
+  name          String              @unique
+  tld           String
+  status        DomainStatus        @default(AVAILABLE)
+  premium       Boolean             @default(false)
+  registrations DomainRegistration[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
+
+  @@index([tld])
+}
+
+model DomainRegistration {
+  id                String          @id @default(cuid())
+  domain            Domain          @relation(fields: [domainId], references: [id])
+  domainId          String
+  service           CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId         String          @unique
+  registeredAt      DateTime?
+  expiresAt         DateTime?
+  autoRenew         Boolean         @default(true)
+  providerReference String?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+
+// ------------------------- Orders & commerce -------------------------------
+
+model Order {
+  id         String          @id @default(cuid())
+  number     String          @unique
+  account    CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId  String
+  status     OrderStatus     @default(CART)
+  currency   String          @default("USD")
+  // Totals in minor units.
+  subtotal   Int             @default(0)
+  tax        Int             @default(0)
+  total      Int             @default(0)
+  items      OrderItem[]
+  invoice    Invoice?
+  payments   Payment[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([accountId, status])
+}
+
+model OrderItem {
+  id           String        @id @default(cuid())
+  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderId      String
+  type         OrderItemType
+  description  String
+  // For DOMAIN: the domain name. For HOSTING: the package slug.
+  reference    String?
+  billingCycle BillingCycle  @default(YEARLY)
+  quantity     Int           @default(1)
+  unitPrice    Int           @default(0)
+  total        Int           @default(0)
+  service      CustomerService?
+  createdAt    DateTime      @default(now())
+}
+
+model Payment {
+  id            String          @id @default(cuid())
+  account       CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId     String
+  order         Order?          @relation(fields: [orderId], references: [id])
+  orderId       String?
+  invoice       Invoice?        @relation(fields: [invoiceId], references: [id])
+  invoiceId     String?
+  amount        Int
+  currency      String          @default("USD")
+  status        PaymentStatus   @default(PENDING)
+  provider      String?
+  providerRef   String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([accountId, status])
+}
+
+model Invoice {
+  id         String          @id @default(cuid())
+  number     String          @unique
+  account    CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId  String
+  order      Order?          @relation(fields: [orderId], references: [id])
+  orderId    String?         @unique
+  status     InvoiceStatus   @default(DRAFT)
+  currency   String          @default("USD")
+  amount     Int             @default(0)
+  issuedAt   DateTime?
+  dueAt      DateTime?
+  paidAt     DateTime?
+  payments   Payment[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+// A purchased service (domain or hosting) owned by a customer.
+model CustomerService {
+  id                 String              @id @default(cuid())
+  account            CustomerAccount     @relation(fields: [accountId], references: [id])
+  accountId          String
+  orderItem          OrderItem?          @relation(fields: [orderItemId], references: [id])
+  orderItemId        String?             @unique
+  type               OrderItemType
+  label              String
+  status             ServiceStatus       @default(PENDING)
+  billingCycle       BillingCycle        @default(YEARLY)
+  startsAt           DateTime?
+  renewsAt           DateTime?
+  hostingProduct     HostingProduct?
+  domainRegistration DomainRegistration?
+  subscription       Subscription?
+  renewals           Renewal[]
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  @@index([accountId, status])
+}
+
+model Subscription {
+  id           String          @id @default(cuid())
+  account      CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId    String
+  service      CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId    String          @unique
+  billingCycle BillingCycle    @default(YEARLY)
+  status       ServiceStatus   @default(ACTIVE)
+  currentPeriodEnd DateTime?
+  cancelAtPeriodEnd Boolean     @default(false)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model Renewal {
+  id         String          @id @default(cuid())
+  service    CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId  String
+  dueAt      DateTime
+  amount     Int
+  currency   String          @default("USD")
+  status     PaymentStatus   @default(PENDING)
+  processedAt DateTime?
+  createdAt  DateTime        @default(now())
+
+  @@index([serviceId, status])
+}
+
+// ---------------------------- Support & comms ------------------------------
+
+model SupportTicket {
+  id         String          @id @default(cuid())
+  number     String          @unique
+  account    CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId  String
+  subject    String
+  status     TicketStatus    @default(OPEN)
+  priority   TicketPriority  @default(NORMAL)
+  messages   TicketMessage[]
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+
+  @@index([accountId, status])
+}
+
+model TicketMessage {
+  id        String        @id @default(cuid())
+  ticket    SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  ticketId  String
+  authorId  String?
+  body      String
+  createdAt DateTime      @default(now())
+}
+
+model Notification {
+  id        String          @id @default(cuid())
+  account   CustomerAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  accountId String
+  title     String
+  body      String?
+  read      Boolean         @default(false)
+  createdAt DateTime        @default(now())
+
+  @@index([accountId, read])
+}
+
+// --------------------------- Corporate website -----------------------------
+
+model ContactInquiry {
+  id        String        @id @default(cuid())
+  name      String
+  company   String?
+  email     String
+  phone     String?
+  service   String?
+  message   String
+  status    InquiryStatus @default(NEW)
+  createdAt DateTime      @default(now())
+
+  @@index([status])
+}
+
+model BlogPost {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  excerpt     String?
+  body        String?
+  category    String?
+  status      PostStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@index([status, publishedAt])
+}
+
+// Generic key/value CMS blocks for editable content on the corporate site.
+model CmsContent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  locale    String   @default("en")
+  value     Json
+  updatedAt DateTime @updatedAt
+}

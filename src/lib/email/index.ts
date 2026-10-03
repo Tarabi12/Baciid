@@ -1,0 +1,111 @@
+/**
+ * Email service abstraction.
+ *
+ * Events call sendMail() with a message built by one of the template helpers.
+ * The transport is chosen by EMAIL_PROVIDER:
+ *   - "log" (default): logs to the server console so flows work with no provider.
+ *   - "resend": posts to the Resend API (set RESEND_API_KEY, EMAIL_FROM).
+ * Adding another provider (SMTP, SES, Postmark) means one more branch here; no
+ * caller changes. Sending is best-effort and never throws to the caller.
+ */
+import { site } from "@/lib/site";
+
+export type EmailMessage = { to: string; subject: string; html: string; text?: string };
+
+const FROM = process.env.EMAIL_FROM || `${site.name} <${site.email}>`;
+
+export async function sendMail(msg: EmailMessage): Promise<void> {
+  const provider = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
+  try {
+    if (provider === "resend" && process.env.RESEND_API_KEY) {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ from: FROM, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text }),
+      });
+      if (!res.ok) console.error("[email] resend error:", res.status, await res.text().catch(() => ""));
+      return;
+    }
+    // Default provider: log only (no external send).
+    console.log(`[email:${provider}] to=${msg.to} subject="${msg.subject}" (not sent — configure EMAIL_PROVIDER)`);
+  } catch (e) {
+    console.error("[email] send failed:", (e as Error).message);
+  }
+}
+
+// --------------------------- Templates --------------------------------------
+
+function layout(title: string, bodyHtml: string): string {
+  return `<!doctype html><html><body style="margin:0;background:#f6f6f7;font-family:Arial,Helvetica,sans-serif;color:#111">
+    <div style="max-width:560px;margin:0 auto;padding:24px">
+      <div style="background:#7D00FA;border-radius:12px 12px 0 0;padding:20px 24px;color:#fff;font-size:18px;font-weight:bold">${site.name}</div>
+      <div style="background:#fff;border:1px solid #eee;border-top:0;border-radius:0 0 12px 12px;padding:24px">
+        <h1 style="font-size:18px;margin:0 0 12px">${title}</h1>
+        ${bodyHtml}
+        <p style="margin-top:24px;color:#888;font-size:12px">${site.name} · ${site.email}</p>
+      </div>
+    </div></body></html>`;
+}
+
+export function accountCreatedEmail(p: { to: string; name: string; password: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `Your ${site.name} account is ready`,
+    text: `Hi ${p.name}, your account is ready. Email: ${p.to} Temporary password: ${p.password}. Sign in at ${site.url}/login and change it.`,
+    html: layout("Your account is ready", `
+      <p>Hi ${p.name},</p>
+      <p>An account has been created for you at ${site.name}.</p>
+      <p><b>Email:</b> ${p.to}<br/><b>Temporary password:</b> <code>${p.password}</code></p>
+      <p><a href="${site.url}/login" style="display:inline-block;background:#7D00FA;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Sign in</a></p>
+      <p>Please change your password after signing in.</p>`),
+  };
+}
+
+export function orderPlacedEmail(p: { to: string; orderNumber: string; amount: string; method: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `Order ${p.orderNumber} received`,
+    text: `We received your order ${p.orderNumber} for ${p.amount}. Pay via ${p.method}; we activate your service once confirmed.`,
+    html: layout("We received your order", `
+      <p>Thank you. Your order <b>${p.orderNumber}</b> for <b>${p.amount}</b> has been received.</p>
+      <p>Please complete payment via <b>${p.method}</b>. Once we confirm it, your service is activated.</p>
+      <p><a href="${site.url}/portal/invoices" style="color:#7D00FA">View your invoice</a></p>`),
+  };
+}
+
+export function paymentConfirmedEmail(p: { to: string; orderNumber: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `Payment confirmed for ${p.orderNumber}`,
+    text: `Your payment for order ${p.orderNumber} is confirmed and your service is now active.`,
+    html: layout("Payment confirmed", `
+      <p>Your payment for order <b>${p.orderNumber}</b> is confirmed.</p>
+      <p>Your service is now <b>active</b>.</p>
+      <p><a href="${site.url}/portal/services" style="color:#7D00FA">View your services</a></p>`),
+  };
+}
+
+export function ticketReplyEmail(p: { to: string; ticketNumber: string; subject: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `Reply to your ticket ${p.ticketNumber}`,
+    text: `Our team replied to your ticket ${p.ticketNumber} (${p.subject}).`,
+    html: layout("We replied to your ticket", `
+      <p>Our team replied to your ticket <b>${p.ticketNumber}</b> — ${p.subject}.</p>
+      <p><a href="${site.url}/portal/support" style="color:#7D00FA">Open the ticket</a></p>`),
+  };
+}
+
+export function contactReceivedEmail(p: { to: string; name: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `We received your message`,
+    text: `Hi ${p.name}, thanks for contacting ${site.name}. Our team will be in touch shortly.`,
+    html: layout("Thanks for reaching out", `
+      <p>Hi ${p.name},</p>
+      <p>Thanks for contacting ${site.name}. Our team will get back to you shortly.</p>`),
+  };
+}
