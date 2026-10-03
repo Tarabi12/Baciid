@@ -1,6 +1,7 @@
 import { suggestedTlds, domainYearlyPrice } from "@/lib/content/hosting";
 import type {
   DnsRecord,
+  DomainAvailabilityStatus,
   DomainResult,
   DomainSearchResult,
   HostingPlanSummary,
@@ -77,55 +78,50 @@ function splitDomain(query: string): { base: string; tld: string } {
   return { base: base.replace(/[^a-z0-9-]/g, ""), tld };
 }
 
-/**
- * Map one entry of 20i's /domain-search response to our DomainResult.
- * 20i returns a list of per-domain results; field names are normalised
- * defensively here and confirmed against a live response during setup.
- */
-function toDomainResult(domain: string, raw: Record<string, unknown>): DomainResult {
-  const tld = domain.slice(domain.indexOf("."));
-  const available =
-    raw.available === true || raw.canRegister === true || raw.status === "available";
-  const premium = raw.premium === true || raw.isPremium === true;
-  const rawPrice = Number(raw.price ?? raw.registrationPrice ?? raw.cost);
-  const price = Number.isFinite(rawPrice) && rawPrice > 0 ? rawPrice : domainYearlyPrice(tld);
-  return {
-    domain,
-    tld,
-    status: premium ? "premium" : available ? "available" : "unavailable",
-    price,
-    currency: CURRENCY,
-    premium,
-  };
+/** Map a 20i `can` value to our availability status. */
+function statusFromCan(can: string): DomainAvailabilityStatus {
+  const c = can.toLowerCase();
+  if (c === "register") return "available";
+  if (c.includes("premium")) return "premium";
+  // "transfer?", "transfer", "no", "unavailable", etc. mean it's taken.
+  return "unavailable";
 }
 
 export const twentyIProvider: ResellerProvider = {
   name: "20i",
 
-  async searchDomains(query: string, tlds: string[] = suggestedTlds): Promise<DomainSearchResult> {
+  async searchDomains(query: string, _tlds: string[] = suggestedTlds): Promise<DomainSearchResult> {
     const { base, tld } = splitDomain(query);
     if (!base) return { query, exact: null, suggestions: [], provider: "20i" };
 
-    // GET /domain-search/{term} returns availability across TLDs for the term.
+    // GET /domain-search/{term} returns an array. The first element is a header
+    // ({ header: { names: [...tlds] } }); the rest are { name: ".tld", can: "register" | "transfer?" }.
     const data = await get<unknown>(`/domain-search/${encodeURIComponent(base)}`);
 
-    // 20i returns either an array of results or an object keyed by domain name.
-    const entries: { domain: string; raw: Record<string, unknown> }[] = [];
+    const results: DomainResult[] = [];
     if (Array.isArray(data)) {
       for (const item of data as Record<string, unknown>[]) {
-        const name = String(item.name ?? item.domain ?? "");
-        if (name) entries.push({ domain: name.toLowerCase(), raw: item });
-      }
-    } else if (data && typeof data === "object") {
-      for (const [name, raw] of Object.entries(data as Record<string, unknown>)) {
-        if (name.includes(".")) entries.push({ domain: name.toLowerCase(), raw: raw as Record<string, unknown> });
+        if (!item || typeof item !== "object" || "header" in item) continue;
+        const name = String(item.name ?? "");
+        if (!name.startsWith(".")) continue;
+        const status = statusFromCan(String(item.can ?? ""));
+        results.push({
+          domain: `${base}${name}`,
+          tld: name,
+          status,
+          // 20i's search doesn't return price; use our TLD table as the shown price.
+          price: domainYearlyPrice(name),
+          currency: CURRENCY,
+          premium: status === "premium",
+        });
       }
     }
 
-    const results = entries.map((e) => toDomainResult(e.domain, e.raw));
-    const wantTlds = new Set([tld, ...tlds]);
-    const exact = results.find((r) => r.domain === `${base}${tld}`) ?? null;
-    const suggestions = results.filter((r) => r.domain !== `${base}${tld}` && wantTlds.has(r.tld));
+    const exact =
+      results.find((r) => r.tld === tld) ??
+      results.find((r) => r.tld === ".com") ??
+      null;
+    const suggestions = results.filter((r) => r !== exact);
 
     return { query, exact, suggestions, provider: "20i" };
   },
