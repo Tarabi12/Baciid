@@ -90,37 +90,48 @@ function statusFromCan(can: string): DomainAvailabilityStatus {
 export const twentyIProvider: ResellerProvider = {
   name: "20i",
 
-  async searchDomains(query: string, _tlds: string[] = suggestedTlds): Promise<DomainSearchResult> {
+  async searchDomains(query: string, tlds: string[] = suggestedTlds): Promise<DomainSearchResult> {
     const { base, tld } = splitDomain(query);
     if (!base) return { query, exact: null, suggestions: [], provider: "20i" };
 
-    // GET /domain-search/{term} returns an array. The first element is a header
-    // ({ header: { names: [...tlds] } }); the rest are { name: ".tld", can: "register" | "transfer?" }.
-    const data = await get<unknown>(`/domain-search/${encodeURIComponent(base)}`);
+    // 20i's bare /domain-search/{name} returns a UK-centric suggestion set, so
+    // instead we check the exact domain per TLD: /domain-search/{name}.{tld}
+    // returns { name: "<full domain>", can: "register" | ... }. We check the
+    // searched TLD plus our preferred set, in parallel.
+    const wanted = Array.from(new Set([tld, ...tlds]));
 
-    const results: DomainResult[] = [];
-    if (Array.isArray(data)) {
-      for (const item of data as Record<string, unknown>[]) {
-        if (!item || typeof item !== "object" || "header" in item) continue;
-        const name = String(item.name ?? "");
-        if (!name.startsWith(".")) continue;
-        const status = statusFromCan(String(item.can ?? ""));
-        results.push({
-          domain: `${base}${name}`,
-          tld: name,
-          status,
-          // 20i's search doesn't return price; use our TLD table as the shown price.
-          price: domainYearlyPrice(name),
-          currency: CURRENCY,
-          premium: status === "premium",
-        });
-      }
-    }
+    const settled = await Promise.all(
+      wanted.map(async (t): Promise<DomainResult | null> => {
+        const domain = `${base}${t}`;
+        try {
+          const data = await get<unknown>(`/domain-search/${encodeURIComponent(domain)}`);
+          let can = "";
+          if (Array.isArray(data)) {
+            const arr = data as Record<string, unknown>[];
+            const match =
+              arr.find((x) => x && String(x.name ?? "").toLowerCase() === domain) ??
+              arr.find((x) => x && x.name === t); // fallback: suggestion-style entry
+            if (match) can = String(match.can ?? "");
+          }
+          if (!can) return null; // TLD not offered / no result
+          const status = statusFromCan(can);
+          return {
+            domain,
+            tld: t,
+            status,
+            // 20i's search doesn't return price; show our TLD-table price.
+            price: domainYearlyPrice(t),
+            currency: CURRENCY,
+            premium: status === "premium",
+          };
+        } catch {
+          return null;
+        }
+      }),
+    );
 
-    const exact =
-      results.find((r) => r.tld === tld) ??
-      results.find((r) => r.tld === ".com") ??
-      null;
+    const results = settled.filter((r): r is DomainResult => r !== null);
+    const exact = results.find((r) => r.tld === tld) ?? null;
     const suggestions = results.filter((r) => r !== exact);
 
     return { query, exact, suggestions, provider: "20i" };
