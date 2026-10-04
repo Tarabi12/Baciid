@@ -19,5 +19,5 @@ export async function markAllNotificationsReadAction(): Promise<void> {
     data: { read: true },
   });
   revalidatePath("/portal/notifications");
-  revalidatePath("/portal");
+  revalidatePath("/portal", "layout");
 }

@@ -17,7 +17,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         const email = String(credentials?.email ?? "").toLowerCase().trim();
         const password = String(credentials?.password ?? "");
         if (!email || !password) return null;
@@ -27,6 +27,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         const valid = await verifyPassword(password, user.passwordHash);
         if (!valid) return null;
+
+        // Record the sign-in for the account security page (best-effort).
+        try {
+          const headers = request?.headers;
+          const ip =
+            headers?.get("x-forwarded-for")?.split(",")[0]?.trim() || headers?.get("x-real-ip") || null;
+          await db.loginEvent.create({
+            data: { userId: user.id, ip, userAgent: headers?.get("user-agent")?.slice(0, 400) ?? null },
+          });
+        } catch {}
 
         return {
           id: user.id,

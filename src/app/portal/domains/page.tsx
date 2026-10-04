@@ -2,82 +2,111 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Globe } from "lucide-react";
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
-import { PageHeading } from "@/components/dashboard/page-heading";
-import { EmptyState } from "@/components/dashboard/empty-state";
+import { getAccount, listServices, domainName } from "@/lib/portal/data";
+import { daysUntil, formatDate, relativeDays } from "@/lib/format";
+import { PageHeader, Panel, Table, THead, TBody, Th, Td, Notice, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { DomainsTabs } from "@/components/portal/section-tabs";
 
-export const metadata: Metadata = { title: "Domains" };
-
-async function getDomains(userId: string) {
-  try {
-    const account = await db.customerAccount.findUnique({ where: { userId }, select: { id: true } });
-    if (!account) return [];
-    return await db.customerService.findMany({
-      where: { accountId: account.id, type: "DOMAIN" },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, label: true, status: true, renewsAt: true },
-    });
-  } catch {
-    return [];
-  }
-}
-
-function formatDate(d: Date | null) {
-  if (!d) return "—";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(d);
-}
+export const metadata: Metadata = { title: "My domains" };
 
 export default async function PortalDomainsPage() {
   const session = await auth();
-  const domains = session?.user ? await getDomains(session.user.id) : [];
+  const account = session?.user ? await getAccount(session.user.id) : null;
+  const domains = account ? await listServices(account.id, { type: "DOMAIN" }) : [];
+
+  const expiring = domains.filter((d) => {
+    const n = daysUntil(d.renewsAt);
+    return n !== null && n <= 30 && d.status !== "CANCELLED";
+  });
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeading title="Domains" description="Your registered domains and their renewal dates." />
+    <>
+      <PageHeader
+        title="Domains"
+        description="Registration, renewal dates and DNS for every domain on your account."
+        actions={
+          <Link href="/portal/domains/register" className={btn("primary")}>
+            Register a domain
+          </Link>
+        }
+      />
+      <DomainsTabs active="list" counts={{ list: domains.length, renewals: expiring.length }} />
+
+      {expiring.length > 0 && (
+        <div className="mb-6">
+          <Notice
+            tone="warning"
+            title={`${expiring.length} domain${expiring.length === 1 ? "" : "s"} expire${expiring.length === 1 ? "s" : ""} within 30 days`}
+            action={
+              <Link href="/portal/domains/renewals" className={btn("secondary", "sm")}>
+                Review renewals
+              </Link>
+            }
+          >
+            An expired domain stops your website and email from working. Renew early to keep it.
+          </Notice>
+        </div>
+      )}
 
       {domains.length === 0 ? (
         <EmptyState
           icon={Globe}
-          title="No domains yet"
-          description="Search for the perfect name and register your domain in a few steps."
-          action={{ label: "Search & register a domain", href: "/cloud/domains" }}
+          title="You don't own any domains yet"
+          description="A domain is the address customers type to find you, and it powers your business email. Search for a name and register it in a few minutes."
+          action={{ label: "Find a domain", href: "/portal/domains/register" }}
+          secondaryAction={{ label: "Transfer a domain", href: "/cloud/domains/transfer" }}
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)]">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface-muted/60 text-xs uppercase tracking-wider text-muted-foreground">
+        <Panel flush>
+          <Table>
+            <THead>
               <tr>
-                <th className="px-5 py-3.5 font-semibold">Domain</th>
-                <th className="px-5 py-3.5 font-semibold">Renews</th>
-                <th className="px-5 py-3.5 font-semibold">Status</th>
-                <th className="px-5 py-3.5 font-semibold sr-only">DNS</th>
+                <Th>Domain</Th>
+                <Th>Status</Th>
+                <Th className="hidden sm:table-cell">Expires</Th>
+                <Th className="hidden md:table-cell">Auto-renew</Th>
+                <Th className="text-right">
+                  <span className="sr-only">Actions</span>
+                </Th>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {domains.map((d) => (
-                <tr key={d.id} className="transition-colors hover:bg-surface-muted/40">
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-3">
-                      <span className="inline-flex size-9 items-center justify-center rounded-lg bg-plum-600/10 text-plum-700">
-                        <Globe className="size-[18px]" strokeWidth={1.9} />
-                      </span>
-                      <span className="font-semibold text-foreground">{d.label.replace(/ \(domain\)$/, "")}</span>
-                    </div>
-                  </td>
-                  <td className="px-5 py-4 text-muted-foreground">{formatDate(d.renewsAt)}</td>
-                  <td className="px-5 py-4"><StatusBadge status={d.status} /></td>
-                  <td className="px-5 py-4 text-right">
-                    <Link href={`/portal/domains/${d.id}/dns`} className="text-sm font-semibold text-plum-700 hover:underline">
-                      Manage DNS
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            </THead>
+            <TBody>
+              {domains.map((d) => {
+                const n = daysUntil(d.renewsAt);
+                const soon = n !== null && n <= 30;
+                return (
+                  <tr key={d.id}>
+                    <Td>
+                      <Link href={`/portal/domains/${d.id}`} className="font-medium text-foreground hover:text-plum-700">
+                        {domainName(d)}
+                      </Link>
+                      <span className="block text-[12px] text-muted-foreground">Registered {formatDate(d.startsAt ?? d.createdAt)}</span>
+                    </Td>
+                    <Td>
+                      <StatusBadge status={d.status} />
+                    </Td>
+                    <Td className="hidden whitespace-nowrap sm:table-cell">
+                      <span className={soon ? "font-medium text-amber-700 dark:text-amber-400" : "text-foreground"}>{formatDate(d.renewsAt)}</span>
+                      {d.renewsAt && <span className="block text-[12px] text-muted-foreground">{relativeDays(d.renewsAt)}</span>}
+                    </Td>
+                    <Td className="hidden text-muted-foreground md:table-cell">{d.autoRenew ? "On" : "Off"}</Td>
+                    <Td className="whitespace-nowrap text-right">
+                      <Link href={`/portal/domains/${d.id}/dns`} className={btn("ghost", "sm", "hidden lg:inline-flex")}>
+                        DNS
+                      </Link>
+                      <Link href={`/portal/domains/${d.id}`} className={btn("secondary", "sm")}>
+                        Manage
+                      </Link>
+                    </Td>
+                  </tr>
+                );
+              })}
+            </TBody>
+          </Table>
+        </Panel>
       )}
-    </div>
+    </>
   );
 }

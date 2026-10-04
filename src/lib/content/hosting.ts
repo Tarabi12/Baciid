@@ -264,3 +264,9 @@ export function domainYearlyPrice(tld: string): number {
   if (row) return row.price;
   return DOMAIN_PRICE_FALLBACK[tld] ?? 14.98;
 }
+
+/** Yearly renewal price for a TLD (falls back to the registration price). */
+export function domainRenewalPrice(tld: string): number {
+  const row = [...genericTlds, ...countryTlds].find((r) => r.tld === tld);
+  return row ? row.renewal : domainYearlyPrice(tld);
+}

@@ -26,7 +26,7 @@ async function getOrder(id: string) {
         account: { select: { id: true, user: { select: { name: true, email: true } } } },
         items: { select: { id: true, description: true, type: true, quantity: true, total: true, billingCycle: true } },
         invoice: { select: { id: true, number: true, status: true, paidAt: true } },
-        payments: { select: { provider: true, status: true }, orderBy: { createdAt: "desc" }, take: 1 },
+        payments: { select: { provider: true, providerRef: true, status: true }, orderBy: { createdAt: "desc" }, take: 1 },
       },
     });
   } catch {
@@ -102,6 +102,18 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
                 ? `Paid on ${formatDate(order.invoice?.paidAt ?? null)}.`
                 : `Customer chose ${method?.name ?? "a payment method"} · awaiting confirmation.`}
             </p>
+            {!paid && (
+              <p className="mt-1 text-sm">
+                {order.payments?.[0]?.providerRef ? (
+                  <>
+                    <span className="text-muted-foreground">Transaction reference: </span>
+                    <span className="font-mono font-medium text-foreground">{order.payments[0].providerRef}</span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">No transaction reference submitted yet.</span>
+                )}
+              </p>
+            )}
           </div>
           {!paid && order.invoice && (
             <form action={markOrderPaidAction}>

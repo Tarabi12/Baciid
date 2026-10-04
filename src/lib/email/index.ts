@@ -14,10 +14,25 @@ export type EmailMessage = { to: string; subject: string; html: string; text?: s
 
 const FROM = process.env.EMAIL_FROM || `${site.name} <${site.email}>`;
 
-export async function sendMail(msg: EmailMessage): Promise<void> {
+export type SendResult = { ok: boolean; provider: string; id?: string; error?: string };
+
+/** Current email configuration (no secrets), for the admin integrations page. */
+export function emailConfig() {
+  return {
+    provider: (process.env.EMAIL_PROVIDER || "log").toLowerCase(),
+    hasResendKey: Boolean(process.env.RESEND_API_KEY),
+    from: FROM,
+  };
+}
+
+export async function sendMail(msg: EmailMessage): Promise<SendResult> {
   const provider = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
   try {
-    if (provider === "resend" && process.env.RESEND_API_KEY) {
+    if (provider === "resend") {
+      if (!process.env.RESEND_API_KEY) {
+        console.error("[email] EMAIL_PROVIDER=resend but RESEND_API_KEY is missing");
+        return { ok: false, provider, error: "RESEND_API_KEY is not set" };
+      }
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: {
@@ -26,14 +41,33 @@ export async function sendMail(msg: EmailMessage): Promise<void> {
         },
         body: JSON.stringify({ from: FROM, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text }),
       });
-      if (!res.ok) console.error("[email] resend error:", res.status, await res.text().catch(() => ""));
-      return;
+      const body = await res.text().catch(() => "");
+      if (!res.ok) {
+        console.error("[email] resend error:", res.status, body);
+        return { ok: false, provider, error: `Resend ${res.status}: ${body.slice(0, 300)}` };
+      }
+      let id: string | undefined;
+      try {
+        id = (JSON.parse(body) as { id?: string }).id;
+      } catch {}
+      return { ok: true, provider, id };
     }
     // Default provider: log only (no external send).
     console.log(`[email:${provider}] to=${msg.to} subject="${msg.subject}" (not sent — configure EMAIL_PROVIDER)`);
+    return { ok: false, provider, error: `EMAIL_PROVIDER is "${provider}", so emails are only logged, not sent` };
   } catch (e) {
     console.error("[email] send failed:", (e as Error).message);
+    return { ok: false, provider, error: (e as Error).message };
   }
+}
+
+export function testEmail(to: string): EmailMessage {
+  return {
+    to,
+    subject: `${site.name} email test`,
+    text: `This is a test email from ${site.name}. If you received it, email delivery is working.`,
+    html: layout("Email delivery is working", `<p>This is a test email from ${site.name}. If you received it, transactional email is set up correctly.</p>`),
+  };
 }
 
 // --------------------------- Templates --------------------------------------

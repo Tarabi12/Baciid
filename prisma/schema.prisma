@@ -117,11 +117,26 @@ model User {
   role          UserRole         @default(CUSTOMER)
   passwordHash  String?
   emailVerified DateTime?
+  // Notification preferences and other per-user settings.
+  preferences   Json?
   account       CustomerAccount?
+  loginEvents   LoginEvent[]
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
   @@index([role])
+}
+
+// One row per successful sign-in, shown on the account security page.
+model LoginEvent {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  ip        String?
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model CustomerAccount {
@@ -306,6 +321,9 @@ model CustomerService {
   billingCycle       BillingCycle        @default(YEARLY)
   startsAt           DateTime?
   renewsAt           DateTime?
+  // Customer preferences used by billing when preparing renewals.
+  autoRenew          Boolean             @default(true)
+  cancelAtPeriodEnd  Boolean             @default(false)
   hostingProduct     HostingProduct?
   domainRegistration DomainRegistration?
   subscription       Subscription?

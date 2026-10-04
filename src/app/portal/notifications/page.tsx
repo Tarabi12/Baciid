@@ -3,71 +3,90 @@ import { Bell } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { markAllNotificationsReadAction } from "@/lib/portal/notifications";
-import { PageHeading } from "@/components/dashboard/page-heading";
+import { getAccount } from "@/lib/portal/data";
+import { formatDateTime, timeAgo } from "@/lib/format";
+import { PageHeader, btn } from "@/components/dashboard/kit";
 import { EmptyState } from "@/components/dashboard/empty-state";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-async function getNotifications(userId: string) {
-  try {
-    const account = await db.customerAccount.findUnique({ where: { userId }, select: { id: true } });
-    if (!account) return [];
-    return await db.notification.findMany({
-      where: { accountId: account.id },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: { id: true, title: true, body: true, read: true, createdAt: true },
-    });
-  } catch {
-    return [];
-  }
-}
+type Item = { id: string; title: string; body: string | null; read: boolean; createdAt: Date };
 
-function formatDate(d: Date) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
+function group(items: Item[]) {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const weekAgo = startOfToday.getTime() - 6 * 86_400_000;
+  const groups: { label: string; items: Item[] }[] = [
+    { label: "Today", items: [] },
+    { label: "This week", items: [] },
+    { label: "Earlier", items: [] },
+  ];
+  for (const n of items) {
+    const t = n.createdAt.getTime();
+    groups[t >= startOfToday.getTime() ? 0 : t >= weekAgo ? 1 : 2].items.push(n);
+  }
+  return groups.filter((g) => g.items.length > 0);
 }
 
 export default async function NotificationsPage() {
   const session = await auth();
-  const notifications = session?.user ? await getNotifications(session.user.id) : [];
-  const hasUnread = notifications.some((n) => !n.read);
+  const account = session?.user ? await getAccount(session.user.id) : null;
+  const notifications: Item[] = account
+    ? await db.notification.findMany({
+        where: { accountId: account.id },
+        orderBy: { createdAt: "desc" },
+        take: 100,
+        select: { id: true, title: true, body: true, read: true, createdAt: true },
+      })
+    : [];
+  const unread = notifications.filter((n) => !n.read).length;
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <PageHeading title="Notifications" description="Account and billing alerts." />
-        {hasUnread && (
-          <form action={markAllNotificationsReadAction} className="mb-1 shrink-0">
-            <Button type="submit" variant="outline" size="sm">Mark all as read</Button>
-          </form>
-        )}
-      </div>
+    <>
+      <PageHeader
+        title="Notifications"
+        description={unread ? `${unread} unread` : "Billing, service and support updates for your account."}
+        actions={
+          unread > 0 ? (
+            <form action={markAllNotificationsReadAction}>
+              <button type="submit" className={btn("secondary")}>
+                Mark all as read
+              </button>
+            </form>
+          ) : undefined
+        }
+      />
 
       {notifications.length === 0 ? (
-        <EmptyState icon={Bell} title="No notifications" description="Account, billing, and support alerts will appear here." />
+        <EmptyState
+          icon={Bell}
+          title="You're all caught up"
+          description="We'll notify you here when an invoice is issued, a payment is confirmed, a service is activated or our team replies to a ticket."
+        />
       ) : (
-        <ul className="space-y-3">
-          {notifications.map((n) => (
-            <li
-              key={n.id}
-              className={`flex items-start gap-3 rounded-2xl border p-4 shadow-[var(--shadow-soft)] ${n.read ? "border-border bg-surface" : "border-plum-600/30 bg-plum-600/5"}`}
-            >
-              <span className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg ${n.read ? "bg-surface-muted text-muted-foreground" : "bg-plum-600/12 text-plum-700"}`}>
-                <Bell className="size-[18px]" strokeWidth={1.9} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="font-semibold text-foreground">{n.title}</p>
-                  {!n.read && <span className="size-2 shrink-0 rounded-full bg-plum-600" aria-label="Unread" />}
-                </div>
-                {n.body && <p className="mt-0.5 text-sm text-muted-foreground">{n.body}</p>}
-                <p className="mt-1 text-xs text-muted-foreground">{formatDate(n.createdAt)}</p>
-              </div>
-            </li>
+        <div className="space-y-6">
+          {group(notifications).map((g) => (
+            <section key={g.label}>
+              <h2 className="mb-2 text-[12px] font-medium text-muted-foreground">{g.label}</h2>
+              <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+                {g.items.map((n) => (
+                  <li key={n.id} className={cn("relative flex gap-3 px-5 py-3.5", !n.read && "bg-plum-600/[0.03]")}>
+                    {!n.read && <span className="absolute inset-y-0 left-0 w-[3px] bg-plum-600" aria-hidden />}
+                    <div className="min-w-0 flex-1">
+                      <p className={cn("text-sm text-foreground", !n.read && "font-medium")}>{n.title}</p>
+                      {n.body && <p className="mt-0.5 text-[13px] text-muted-foreground">{n.body}</p>}
+                    </div>
+                    <time className="shrink-0 text-[12px] text-muted-foreground" title={formatDateTime(n.createdAt)}>
+                      {timeAgo(n.createdAt)}
+                    </time>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       )}
-    </div>
+    </>
   );
 }

@@ -34,7 +34,7 @@ export async function markOrderPaidAction(formData: FormData): Promise<void> {
       currency: true,
       total: true,
       invoice: { select: { id: true, status: true } },
-      items: { select: { id: true, type: true, description: true, billingCycle: true } },
+      items: { select: { id: true, type: true, description: true, billingCycle: true, reference: true } },
       account: { select: { user: { select: { email: true } } } },
     },
   });
@@ -67,6 +67,22 @@ export async function markOrderPaidAction(formData: FormData): Promise<void> {
       });
     }
     for (const item of order.items) {
+      // Renewal orders extend the existing service rather than creating one.
+      if (item.reference?.startsWith("renew:")) {
+        const serviceId = item.reference.slice("renew:".length);
+        const existing = await tx.customerService.findFirst({
+          where: { id: serviceId, accountId: order.accountId },
+          select: { renewsAt: true },
+        });
+        if (existing) {
+          const base = existing.renewsAt && existing.renewsAt > now ? existing.renewsAt : now;
+          await tx.customerService.update({
+            where: { id: serviceId },
+            data: { status: "ACTIVE", renewsAt: addRenewal(base, item.billingCycle), cancelAtPeriodEnd: false },
+          });
+        }
+        continue;
+      }
       await tx.customerService.create({
         data: {
           accountId: order.accountId,

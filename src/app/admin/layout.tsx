@@ -1,19 +1,7 @@
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { canAccessAdmin, isSuperAdmin } from "@/lib/auth/roles";
-import { DashboardShell, type DashboardNavItem } from "@/components/dashboard/dashboard-shell";
-
-const baseNav: DashboardNavItem[] = [
-  { label: "Overview", href: "/admin", icon: "dashboard" },
-  { label: "Customers", href: "/admin/customers", icon: "users" },
-  { label: "Orders", href: "/admin/orders", icon: "orders" },
-  { label: "Invoices", href: "/admin/invoices", icon: "invoice" },
-  { label: "Support", href: "/admin/support", icon: "support" },
-  { label: "Catalogue", href: "/admin/catalogue", icon: "catalogue" },
-  { label: "Content", href: "/admin/content", icon: "content" },
-];
-
-const superNav: DashboardNavItem = { label: "Team & Roles", href: "/admin/users", icon: "shield" };
+import { DashboardShell, type NavSection } from "@/components/dashboard/dashboard-shell";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -21,14 +9,50 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect("/login");
   }
 
-  const nav = isSuperAdmin(session.user.role) ? [...baseNav, superNav] : baseNav;
+  const superAdmin = isSuperAdmin(session.user.role);
+
+  const sections: NavSection[] = [
+    {
+      items: [{ label: "Overview", href: "/admin", icon: "dashboard" }],
+    },
+    {
+      title: "Customers",
+      items: [
+        { label: "Customers", href: "/admin/customers", icon: "users" },
+        { label: "Support", href: "/admin/support", icon: "support" },
+      ],
+    },
+    {
+      title: "Sales",
+      items: [
+        { label: "Orders", href: "/admin/orders", icon: "orders" },
+        { label: "Invoices", href: "/admin/invoices", icon: "invoice" },
+        { label: "Catalogue", href: "/admin/catalogue", icon: "catalogue" },
+      ],
+    },
+    {
+      title: "Website",
+      items: [{ label: "Content", href: "/admin/content", icon: "content" }],
+    },
+    {
+      title: "System",
+      items: [
+        { label: "Integrations", href: "/admin/integrations", icon: "plug" },
+        ...(superAdmin ? [{ label: "Team & roles", href: "/admin/users", icon: "shield" as const }] : []),
+      ],
+    },
+  ];
 
   return (
     <DashboardShell
       area="Administration"
-      nav={nav}
+      homeHref="/admin"
+      sections={sections}
       user={{ name: session.user.name, email: session.user.email ?? "", role: session.user.role }}
       switchTo={{ href: "/portal", label: "Client portal" }}
+      settingsHref="/portal/account"
+      searchHref={null}
+      notificationsHref={null}
     >
       {children}
     </DashboardShell>

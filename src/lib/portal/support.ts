@@ -19,7 +19,8 @@ export async function createTicketAction(_prev: TicketFormState, formData: FormD
 
   const subject = String(formData.get("subject") ?? "").trim();
   const priorityRaw = String(formData.get("priority") ?? "NORMAL").toUpperCase();
-  const message = String(formData.get("message") ?? "").trim();
+  const related = String(formData.get("service") ?? "").trim();
+  const message = String(formData.get("message") ?? "").trim() + (related ? `\n\nRelated service: ${related}` : "");
   const priority = (PRIORITIES.includes(priorityRaw) ? priorityRaw : "NORMAL") as "LOW" | "NORMAL" | "HIGH" | "URGENT";
 
   if (!subject) return { error: "Please enter a subject." };

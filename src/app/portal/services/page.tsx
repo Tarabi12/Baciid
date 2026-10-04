@@ -1,81 +1,137 @@
 import type { Metadata } from "next";
-import { Server, Globe } from "lucide-react";
+import Link from "next/link";
+import { Globe, Layers, LayoutTemplate, Server } from "lucide-react";
 import { auth } from "@/auth";
-import { db } from "@/lib/db";
-import { PageHeading } from "@/components/dashboard/page-heading";
-import { EmptyState } from "@/components/dashboard/empty-state";
+import { getAccount, listServices, serviceHref, servicePrice, serviceTitle, type ServiceRow } from "@/lib/portal/data";
+import { formatDate, money } from "@/lib/format";
+import { PageHeader, Panel, TabNav, Table, THead, TBody, Th, Td, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
-export const metadata: Metadata = { title: "My Services" };
+export const metadata: Metadata = { title: "My services" };
 
-async function getServices(userId: string) {
-  try {
-    const account = await db.customerAccount.findUnique({ where: { userId }, select: { id: true } });
-    if (!account) return [];
-    return await db.customerService.findMany({
-      where: { accountId: account.id },
-      orderBy: { createdAt: "desc" },
-      select: { id: true, type: true, label: true, status: true, billingCycle: true, renewsAt: true },
-    });
-  } catch {
-    return [];
-  }
-}
+type Filter = "all" | "hosting" | "domains" | "website" | "other";
 
-function formatDate(d: Date | null) {
-  if (!d) return "—";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" }).format(d);
-}
+const empty: Record<Filter, Parameters<typeof EmptyState>[0]> = {
+  all: {
+    icon: Layers,
+    title: "No services yet",
+    description: "Hosting, domains and Baciid services you order appear here with their status, renewal dates and billing.",
+    action: { label: "Explore hosting", href: "/portal/hosting/packages" },
+    secondaryAction: { label: "Register a domain", href: "/portal/domains/register" },
+  },
+  hosting: {
+    icon: Server,
+    title: "No hosting plans",
+    description: "A hosting plan gives your website fast storage, free SSL and daily backups. Plans are billed yearly.",
+    action: { label: "Compare hosting plans", href: "/portal/hosting/packages" },
+  },
+  domains: {
+    icon: Globe,
+    title: "No domains yet",
+    description: "Your domain is your address online. Search for one that fits your business and register it in minutes.",
+    action: { label: "Find a domain", href: "/portal/domains/register" },
+  },
+  website: {
+    icon: LayoutTemplate,
+    title: "No website projects",
+    description: "Website design, development and maintenance engagements with Baciid appear here once a project is active.",
+    action: { label: "Request a quote", href: "/request-demo" },
+    secondaryAction: { label: "View our services", href: "/services" },
+  },
+  other: {
+    icon: Layers,
+    title: "No other services",
+    description: "Branding, ERP and consulting engagements are listed here while they are active.",
+    action: { label: "Talk to our team", href: "/contact" },
+  },
+};
 
-export default async function ServicesPage() {
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
+  const { type } = await searchParams;
+  const filter: Filter = (["hosting", "domains", "website", "other"].includes(type ?? "") ? type : "all") as Filter;
+
   const session = await auth();
-  const services = session?.user ? await getServices(session.user.id) : [];
+  const account = session?.user ? await getAccount(session.user.id) : null;
+  const all: ServiceRow[] = account ? await listServices(account.id) : [];
+  const hosting = all.filter((s) => s.type === "HOSTING");
+  const domains = all.filter((s) => s.type === "DOMAIN");
+
+  const rows = filter === "hosting" ? hosting : filter === "domains" ? domains : filter === "all" ? all : [];
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <PageHeading title="My Services" description="Your hosting and domain services and their renewal dates." />
+    <>
+      <PageHeader
+        title="My services"
+        description="Everything on your account, with status, renewal dates and pricing."
+        actions={
+          <Link href="/portal/hosting/packages" className={btn("primary")}>
+            Add a service
+          </Link>
+        }
+      />
 
-      {services.length === 0 ? (
-        <EmptyState
-          icon={Server}
-          title="No services yet"
-          description="Browse our hosting plans and domains to get your business online."
-          action={{ label: "Browse hosting & domains", href: "/cloud/hosting" }}
-        />
+      <TabNav
+        tabs={[
+          { label: "All", href: "/portal/services", active: filter === "all", count: all.length },
+          { label: "Hosting", href: "/portal/services?type=hosting", active: filter === "hosting", count: hosting.length },
+          { label: "Domains", href: "/portal/services?type=domains", active: filter === "domains", count: domains.length },
+          { label: "Website services", href: "/portal/services?type=website", active: filter === "website", count: 0 },
+          { label: "Other", href: "/portal/services?type=other", active: filter === "other", count: 0 },
+        ]}
+      />
+
+      {rows.length === 0 ? (
+        <EmptyState {...empty[filter]} />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)]">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border bg-surface-muted/60 text-xs uppercase tracking-wider text-muted-foreground">
+        <Panel flush>
+          <Table>
+            <THead>
               <tr>
-                <th className="px-5 py-3.5 font-semibold">Service</th>
-                <th className="px-5 py-3.5 font-semibold">Billing</th>
-                <th className="px-5 py-3.5 font-semibold">Renews</th>
-                <th className="px-5 py-3.5 font-semibold">Status</th>
+                <Th>Service</Th>
+                <Th>Status</Th>
+                <Th className="hidden lg:table-cell">Started</Th>
+                <Th className="hidden sm:table-cell">Renews</Th>
+                <Th className="hidden md:table-cell text-right">Price</Th>
+                <Th className="text-right">
+                  <span className="sr-only">Manage</span>
+                </Th>
               </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {services.map((s) => {
-                const Icon = s.type === "DOMAIN" ? Globe : Server;
+            </THead>
+            <TBody>
+              {rows.map((s) => {
+                const t = serviceTitle(s);
+                const p = servicePrice(s);
                 return (
-                  <tr key={s.id} className="transition-colors hover:bg-surface-muted/40">
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <span className="inline-flex size-9 items-center justify-center rounded-lg bg-plum-600/10 text-plum-700">
-                          <Icon className="size-[18px]" strokeWidth={1.9} />
-                        </span>
-                        <span className="font-semibold text-foreground">{s.label}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 capitalize text-muted-foreground">{s.billingCycle.toLowerCase()}</td>
-                    <td className="px-5 py-4 text-muted-foreground">{formatDate(s.renewsAt)}</td>
-                    <td className="px-5 py-4"><StatusBadge status={s.status} /></td>
+                  <tr key={s.id}>
+                    <Td>
+                      <span className="block truncate font-medium text-foreground">{t.name}</span>
+                      <span className="block truncate text-[12px] text-muted-foreground">{t.detail}</span>
+                    </Td>
+                    <Td>
+                      <StatusBadge status={s.status} />
+                      {s.cancelAtPeriodEnd && (
+                        <span className="mt-0.5 block text-[12px] text-muted-foreground">Cancels {formatDate(s.renewsAt)}</span>
+                      )}
+                    </Td>
+                    <Td className="hidden whitespace-nowrap text-muted-foreground lg:table-cell">{formatDate(s.startsAt)}</Td>
+                    <Td className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">{formatDate(s.renewsAt)}</Td>
+                    <Td className="hidden whitespace-nowrap text-right tabular-nums md:table-cell">
+                      {money(p.minor, p.currency)}
+                      <span className="text-muted-foreground">/{s.billingCycle === "MONTHLY" ? "mo" : "yr"}</span>
+                    </Td>
+                    <Td className="text-right">
+                      <Link href={serviceHref(s)} className={btn("secondary", "sm")}>
+                        Manage
+                      </Link>
+                    </Td>
                   </tr>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </TBody>
+          </Table>
+        </Panel>
       )}
-    </div>
+    </>
   );
 }

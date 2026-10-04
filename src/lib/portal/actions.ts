@@ -56,7 +56,7 @@ export async function updateProfileAction(_prev: FormState, formData: FormData):
     return { error: "Could not save your profile. Please try again." };
   }
 
-  revalidatePath("/portal/settings");
+  revalidatePath("/portal", "layout");
   return { success: "Profile saved." };
 }
 
@@ -88,6 +88,6 @@ export async function updateCompanyAction(_prev: FormState, formData: FormData):
     return { error: "Could not save company details. Please try again." };
   }
 
-  revalidatePath("/portal/settings");
+  revalidatePath("/portal", "layout");
   return { success: "Company details saved." };
 }

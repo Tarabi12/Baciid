@@ -1,33 +1,55 @@
-const styles: Record<string, string> = {
-  active: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  paid: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  succeeded: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  resolved: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  pending: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  issued: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  open: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  provisioning: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  new: "bg-plum-600/12 text-plum-700",
-  in_progress: "bg-plum-600/12 text-plum-700",
-  overdue: "bg-red-500/12 text-red-600 dark:text-red-400",
-  suspended: "bg-red-500/12 text-red-600 dark:text-red-400",
-  expired: "bg-red-500/12 text-red-600 dark:text-red-400",
-  failed: "bg-red-500/12 text-red-600 dark:text-red-400",
-  cancelled: "bg-slate-500/12 text-muted-foreground",
-  refunded: "bg-slate-500/12 text-muted-foreground",
-  closed: "bg-slate-500/12 text-muted-foreground",
-  draft: "bg-slate-500/12 text-muted-foreground",
-  void: "bg-slate-500/12 text-muted-foreground",
-  cart: "bg-slate-500/12 text-muted-foreground",
+type Tone = "positive" | "attention" | "critical" | "neutral" | "brand";
+
+const toneByStatus: Record<string, Tone> = {
+  active: "positive",
+  paid: "positive",
+  succeeded: "positive",
+  resolved: "positive",
+  available: "positive",
+  pending: "attention",
+  issued: "attention",
+  unpaid: "attention",
+  open: "attention",
+  provisioning: "attention",
+  new: "brand",
+  in_progress: "brand",
+  overdue: "critical",
+  suspended: "critical",
+  expired: "critical",
+  failed: "critical",
+  unavailable: "neutral",
+  cancelled: "neutral",
+  refunded: "neutral",
+  closed: "neutral",
+  draft: "neutral",
+  void: "neutral",
+  cart: "neutral",
 };
 
-/** Consistent status pill. Accepts any status string (case-insensitive). */
-export function StatusBadge({ status, className = "" }: { status: string; className?: string }) {
+const dot: Record<Tone, string> = {
+  positive: "bg-emerald-500",
+  attention: "bg-amber-500",
+  critical: "bg-red-500",
+  neutral: "bg-muted-foreground/50",
+  brand: "bg-plum-600",
+};
+
+const labelOverride: Record<string, string> = {
+  pending: "Pending",
+  issued: "Unpaid",
+  in_progress: "In progress",
+  succeeded: "Completed",
+};
+
+/** Status indicator: coloured dot + plain label. Accepts any status string. */
+export function StatusBadge({ status, label, className = "" }: { status: string; label?: string; className?: string }) {
   const key = status.toLowerCase();
-  const cls = styles[key] ?? "bg-surface-muted text-muted-foreground";
+  const tone = toneByStatus[key] ?? "neutral";
+  const text = label ?? labelOverride[key] ?? key.replace(/_/g, " ").replace(/^\w/, (c) => c.toUpperCase());
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${cls} ${className}`}>
-      {key.replace(/_/g, " ")}
+    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-foreground ${className}`}>
+      <span className={`size-1.5 shrink-0 rounded-full ${dot[tone]}`} aria-hidden />
+      {text}
     </span>
   );
 }
