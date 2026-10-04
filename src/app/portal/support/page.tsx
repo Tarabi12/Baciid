@@ -1,19 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LifeBuoy } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { PageHeading } from "@/components/dashboard/page-heading";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { NewTicketForm } from "@/components/portal/new-ticket-form";
 
 export const metadata: Metadata = { title: "Support" };
-
-const statusStyles: Record<string, string> = {
-  OPEN: "bg-amber-500/12 text-amber-600 dark:text-amber-400",
-  PENDING: "bg-plum-600/12 text-plum-700",
-  RESOLVED: "bg-emerald-500/12 text-emerald-600 dark:text-emerald-400",
-  CLOSED: "bg-slate-500/12 text-muted-foreground",
-};
 
 async function getTickets(userId: string) {
   try {
@@ -44,15 +39,13 @@ export default async function PortalSupportPage() {
       <section className="mb-10">
         <h2 className="mb-4 font-display text-lg font-semibold text-foreground">Your tickets</h2>
         {tickets.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-muted p-8 text-center text-sm text-muted-foreground">
-            You have no tickets yet. Open one below.
-          </div>
+          <EmptyState icon={LifeBuoy} title="No tickets yet" description="Have a question or an issue? Open a ticket below and we'll help." />
         ) : (
           <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)]">
             <ul className="divide-y divide-border">
               {tickets.map((t) => (
                 <li key={t.id}>
-                  <Link href={`/portal/support/${t.id}`} className="flex items-center justify-between gap-4 p-5 transition-colors hover:bg-surface-muted/50">
+                  <Link href={`/portal/support/${t.id}`} className="flex items-center justify-between gap-4 p-5 transition-colors hover:bg-surface-muted/40">
                     <div className="min-w-0">
                       <p className="font-semibold text-foreground">{t.subject}</p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
@@ -60,9 +53,7 @@ export default async function PortalSupportPage() {
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${statusStyles[t.status] ?? ""}`}>
-                        {t.status.toLowerCase()}
-                      </span>
+                      <StatusBadge status={t.status} />
                       <ArrowRight className="size-4 text-muted-foreground" />
                     </div>
                   </Link>

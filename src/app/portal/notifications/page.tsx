@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { markAllNotificationsReadAction } from "@/lib/portal/notifications";
 import { PageHeading } from "@/components/dashboard/page-heading";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Notifications" };
@@ -44,12 +45,7 @@ export default async function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-border bg-surface-muted p-10 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-plum-600/10 text-plum-700">
-            <Bell className="size-6" strokeWidth={1.8} />
-          </span>
-          <p className="mt-4 text-sm text-muted-foreground">You have no notifications yet.</p>
-        </div>
+        <EmptyState icon={Bell} title="No notifications" description="Account, billing, and support alerts will appear here." />
       ) : (
         <ul className="space-y-3">
           {notifications.map((n) => (
