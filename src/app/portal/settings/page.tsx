@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { auth } from "@/auth";
 import { getSettingsData } from "@/lib/portal/account";
 import { PageHeading } from "@/components/dashboard/page-heading";
-import { ProfileForm, CompanyForm } from "@/components/portal/settings-forms";
+import { ProfileForm, CompanyForm, PasswordForm } from "@/components/portal/settings-forms";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -41,6 +41,12 @@ export default async function SettingsPage() {
               website: company?.website ?? "",
             }}
           />
+        </section>
+
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-soft)] sm:p-8">
+          <h2 className="mb-1 font-display text-lg font-semibold text-foreground">Password</h2>
+          <p className="mb-6 text-sm text-muted-foreground">Change your account password.</p>
+          <PasswordForm />
         </section>
       </div>
     </div>

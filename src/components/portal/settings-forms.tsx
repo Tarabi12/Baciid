@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { updateProfileAction, updateCompanyAction, type FormState } from "@/lib/portal/actions";
+import { updateProfileAction, updateCompanyAction, updatePasswordAction, type FormState } from "@/lib/portal/actions";
 import { Button } from "@/components/ui/button";
 
 const field =
@@ -85,6 +85,32 @@ export function CompanyForm({
       </div>
       <div className="pt-1">
         <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Save company"}</Button>
+      </div>
+    </form>
+  );
+}
+
+export function PasswordForm() {
+  const [state, action, pending] = useActionState(updatePasswordAction, undefined);
+  return (
+    <form action={action} className="space-y-4">
+      <Feedback state={state} />
+      <div>
+        <label htmlFor="current" className={label}>Current password</label>
+        <input id="current" name="current" type="password" autoComplete="current-password" required className={field} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="next" className={label}>New password</label>
+          <input id="next" name="next" type="password" autoComplete="new-password" required minLength={8} placeholder="At least 8 characters" className={field} />
+        </div>
+        <div>
+          <label htmlFor="confirm" className={label}>Confirm new password</label>
+          <input id="confirm" name="confirm" type="password" autoComplete="new-password" required minLength={8} className={field} />
+        </div>
+      </div>
+      <div className="pt-1">
+        <Button type="submit" disabled={pending}>{pending ? "Updating…" : "Change password"}</Button>
       </div>
     </form>
   );

@@ -3,8 +3,41 @@
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
 
 export type FormState = { error?: string; success?: string } | undefined;
+
+export async function updatePasswordAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  const session = await auth();
+  if (!session?.user) return { error: "You are not signed in." };
+
+  const current = String(formData.get("current") ?? "");
+  const next = String(formData.get("next") ?? "");
+  const confirm = String(formData.get("confirm") ?? "");
+
+  if (next.length < 8) return { error: "New password must be at least 8 characters." };
+  if (next !== confirm) return { error: "New passwords do not match." };
+
+  const user = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: { passwordHash: true },
+  });
+  if (!user?.passwordHash) return { error: "This account has no password set." };
+
+  const ok = await verifyPassword(current, user.passwordHash);
+  if (!ok) return { error: "Your current password is incorrect." };
+
+  try {
+    await db.user.update({
+      where: { id: session.user.id },
+      data: { passwordHash: await hashPassword(next) },
+    });
+  } catch {
+    return { error: "Could not update your password. Please try again." };
+  }
+
+  return { success: "Password changed." };
+}
 
 export async function updateProfileAction(_prev: FormState, formData: FormData): Promise<FormState> {
   const session = await auth();
