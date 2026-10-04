@@ -8,6 +8,9 @@ import { canAccessAdmin } from "@/lib/auth/roles";
  * needs the database) is added in src/auth.ts instead.
  */
 export const authConfig = {
+  // Required when self-hosting behind a reverse proxy (Nginx): trust the
+  // X-Forwarded-Host/Proto headers so Auth.js accepts the production domain.
+  trustHost: true,
   pages: {
     signIn: "/login",
   },
