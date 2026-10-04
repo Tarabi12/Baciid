@@ -12,21 +12,38 @@ import { site } from "@/lib/site";
 
 export type EmailMessage = { to: string; subject: string; html: string; text?: string };
 
-const FROM = process.env.EMAIL_FROM || `${site.name} <${site.email}>`;
+/** Resend only sends from verified domains; send.baciid.com is the verified one. */
+const DEFAULT_FROM = `${site.name} <noreply@send.baciid.com>`;
 
 export type SendResult = { ok: boolean; provider: string; id?: string; error?: string };
+
+/**
+ * Provider: EMAIL_PROVIDER if set, otherwise "resend" when a Resend key is
+ * present, otherwise "log". Read at call time so env changes apply on restart.
+ */
+function currentProvider(): string {
+  const explicit = process.env.EMAIL_PROVIDER?.trim().toLowerCase();
+  if (explicit) return explicit;
+  return process.env.RESEND_API_KEY ? "resend" : "log";
+}
+
+function currentFrom(): string {
+  return process.env.EMAIL_FROM?.trim() || DEFAULT_FROM;
+}
 
 /** Current email configuration (no secrets), for the admin integrations page. */
 export function emailConfig() {
   return {
-    provider: (process.env.EMAIL_PROVIDER || "log").toLowerCase(),
+    provider: currentProvider(),
+    providerSource: process.env.EMAIL_PROVIDER?.trim() ? "EMAIL_PROVIDER" : "default",
     hasResendKey: Boolean(process.env.RESEND_API_KEY),
-    from: FROM,
+    from: currentFrom(),
   };
 }
 
 export async function sendMail(msg: EmailMessage): Promise<SendResult> {
-  const provider = (process.env.EMAIL_PROVIDER || "log").toLowerCase();
+  const provider = currentProvider();
+  const FROM = currentFrom();
   try {
     if (provider === "resend") {
       if (!process.env.RESEND_API_KEY) {
@@ -54,7 +71,13 @@ export async function sendMail(msg: EmailMessage): Promise<SendResult> {
     }
     // Default provider: log only (no external send).
     console.log(`[email:${provider}] to=${msg.to} subject="${msg.subject}" (not sent — configure EMAIL_PROVIDER)`);
-    return { ok: false, provider, error: `EMAIL_PROVIDER is "${provider}", so emails are only logged, not sent` };
+    return {
+      ok: false,
+      provider,
+      error: process.env.RESEND_API_KEY
+        ? `EMAIL_PROVIDER is "${provider}", so emails are only logged, not sent`
+        : "RESEND_API_KEY is not set on this server, so emails are only logged, not sent",
+    };
   } catch (e) {
     console.error("[email] send failed:", (e as Error).message);
     return { ok: false, provider, error: (e as Error).message };

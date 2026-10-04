@@ -87,6 +87,37 @@ export function planResources(plan: Pick<HostingPackage, "features" | "websites"
   return out;
 }
 
+export type SiteState = "active" | "pending" | "inactive" | "not_included";
+
+/**
+ * Website-level view of a HOSTING service: address, provisioning and the
+ * security/email features its plan includes. "pending" means paid for but not
+ * yet set up on the server.
+ */
+export function siteInfo(s: ServiceRow) {
+  const plan = planFor(s);
+  const features = plan?.features ?? [];
+  const provisioned = Boolean(s.hostingProduct?.providerReference);
+  const live = s.status === "ACTIVE";
+  const state = (included: boolean): SiteState =>
+    !included ? "not_included" : !live ? "inactive" : provisioned ? "active" : "pending";
+
+  const mailboxLine = features.find((f) => /mailbox/i.test(f));
+  const hasEmail = Boolean(mailboxLine) || features.some((f) => /email/i.test(f)) || plan?.pool === "shared";
+
+  return {
+    plan,
+    domain: s.hostingProduct?.primaryDomain || null,
+    provisioned,
+    ssl: state(true),
+    sslType: features.some((f) => /premium ssl/i.test(f)) ? "Premium SSL" : "Free SSL (Let's Encrypt)",
+    malware: state(features.some((f) => /malware/i.test(f))),
+    email: state(hasEmail),
+    mailboxes: mailboxLine?.match(/\d+/)?.[0] ?? (hasEmail ? "Included" : null),
+    backups: features.find((f) => /backup/i.test(f)) ?? null,
+  };
+}
+
 export function servicePrice(s: ServiceRow): { minor: number; currency: string } {
   const currency = s.orderItem?.order.currency ?? "USD";
   if (s.orderItem?.unitPrice) return { minor: s.orderItem.unitPrice, currency };

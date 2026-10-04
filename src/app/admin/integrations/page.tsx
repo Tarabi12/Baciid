@@ -31,7 +31,15 @@ export default async function IntegrationsPage() {
           <DetailList
             columns={3}
             items={[
-              { label: "EMAIL_PROVIDER", value: <span className="font-mono text-[13px]">{email.provider}</span> },
+              {
+                label: "Provider",
+                value: (
+                  <span className="font-mono text-[13px]">
+                    {email.provider}
+                    <span className="ml-1.5 font-sans text-[12px] text-muted-foreground">{email.providerSource === "default" ? "(automatic)" : "(EMAIL_PROVIDER)"}</span>
+                  </span>
+                ),
+              },
               { label: "RESEND_API_KEY", value: email.hasResendKey ? "Set" : "Missing" },
               { label: "From address", value: <span className="font-mono text-[13px]">{email.from}</span> },
             ]}
@@ -40,10 +48,19 @@ export default async function IntegrationsPage() {
           {!emailReady && (
             <div className="mt-5">
               <Notice tone="warning" title="Emails are only being logged">
-                On the server, set <code className="font-mono text-[12px]">EMAIL_PROVIDER=&quot;resend&quot;</code>,{" "}
-                <code className="font-mono text-[12px]">RESEND_API_KEY</code> and{" "}
-                <code className="font-mono text-[12px]">EMAIL_FROM=&quot;Baciid Enterprise &lt;noreply@send.baciid.com&gt;&quot;</code> in{" "}
-                <code className="font-mono text-[12px]">.env</code>, then run <code className="font-mono text-[12px]">pm2 restart baciid --update-env</code>.
+                {email.hasResendKey ? (
+                  <>
+                    <code className="font-mono text-[12px]">EMAIL_PROVIDER</code> is set to &quot;{email.provider}&quot;. Remove that line from{" "}
+                    <code className="font-mono text-[12px]">.env</code> (or set it to &quot;resend&quot;), then run{" "}
+                    <code className="font-mono text-[12px]">pm2 restart baciid --update-env</code>.
+                  </>
+                ) : (
+                  <>
+                    This server has no <code className="font-mono text-[12px]">RESEND_API_KEY</code>. Add it to{" "}
+                    <code className="font-mono text-[12px]">/var/www/baciid/.env</code> on the VPS, then run{" "}
+                    <code className="font-mono text-[12px]">pm2 restart baciid --update-env</code>.
+                  </>
+                )}
               </Notice>
             </div>
           )}

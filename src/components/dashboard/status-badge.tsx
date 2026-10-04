@@ -24,6 +24,8 @@ const toneByStatus: Record<string, Tone> = {
   draft: "neutral",
   void: "neutral",
   cart: "neutral",
+  inactive: "neutral",
+  not_included: "neutral",
 };
 
 const dot: Record<Tone, string> = {
@@ -39,6 +41,7 @@ const labelOverride: Record<string, string> = {
   issued: "Unpaid",
   in_progress: "In progress",
   succeeded: "Completed",
+  not_included: "Not included",
 };
 
 /** Status indicator: coloured dot + plain label. Accepts any status string. */
