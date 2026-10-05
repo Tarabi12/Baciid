@@ -88,6 +88,10 @@
   --ring: #7d00fa;
   --logo-ink: #000000;
   --logo-accent: #612d90;
+  --sidebar: #f5f5f6;
+  --sidebar-hover: rgba(24, 24, 27, 0.05);
+  --scrollbar: rgba(24, 24, 27, 0.16);
+  --scrollbar-hover: rgba(24, 24, 27, 0.32);
   color-scheme: light;
 }
 
@@ -105,6 +109,10 @@
     --ring: #9a4dff;
     --logo-ink: #ffffff;
     --logo-accent: #ffffff;
+    --sidebar: #08080a;
+    --sidebar-hover: rgba(255, 255, 255, 0.05);
+    --scrollbar: rgba(255, 255, 255, 0.14);
+    --scrollbar-hover: rgba(255, 255, 255, 0.28);
     color-scheme: dark;
     --color-plum-300: #e0ccff;
     --color-plum-400: #c9a6ff;
@@ -126,6 +134,10 @@
   --ring: #9a4dff;
   --logo-ink: #ffffff;
   --logo-accent: #ffffff;
+  --sidebar: #08080a;
+  --sidebar-hover: rgba(255, 255, 255, 0.05);
+  --scrollbar: rgba(255, 255, 255, 0.14);
+  --scrollbar-hover: rgba(255, 255, 255, 0.28);
   color-scheme: dark;
   --color-plum-300: #e0ccff;
   --color-plum-400: #c9a6ff;
@@ -144,6 +156,8 @@
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-hover: var(--sidebar-hover);
 }
 
 /* --- Base --------------------------------------------------------------- */
@@ -346,5 +360,33 @@ h1, h2, h3, h4 {
   *, *::before, *::after {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/* --- Scrollbars: thin and quiet everywhere ------------------------------ */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scrollbar);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-hover);
+}
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar) transparent;
   }
 }

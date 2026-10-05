@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { useAreaPathname } from "./use-area-pathname";
 
 /** Underline tabs whose active state follows the current path (for layouts). */
 export function PathTabs({ tabs }: { tabs: { label: string; href: string }[] }) {
-  const pathname = usePathname();
+  const root = "/" + (tabs[0]?.href.split("/")[1] ?? "");
+  const pathname = useAreaPathname(root);
   // The longest matching href wins, so "/x/dns" beats "/x".
   const active = tabs
     .map((t) => t.href)

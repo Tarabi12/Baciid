@@ -84,7 +84,7 @@ export default async function PortalOverview() {
   recommendations.push({
     title: "Brand and media services",
     body: "Identity, content and marketing materials from the Baciid team.",
-    href: "/services/branding",
+    href: "/portal/explore/branding",
     cta: "Learn more",
   });
 

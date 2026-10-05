@@ -37,7 +37,7 @@ const empty: Record<Filter, Parameters<typeof EmptyState>[0]> = {
     title: "No website projects",
     description: "Website design, development and maintenance engagements with Baciid appear here once a project is active.",
     action: { label: "Request a quote", href: "/request-demo" },
-    secondaryAction: { label: "View our services", href: "/services" },
+    secondaryAction: { label: "View our services", href: "/portal/explore" },
   },
   other: {
     icon: Layers,

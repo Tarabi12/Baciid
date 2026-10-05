@@ -6,6 +6,7 @@ import { signIn, signOut } from "@/auth";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { canAccessAdmin } from "@/lib/auth/roles";
+import { MAIN_URL } from "@/lib/hosts";
 
 export type AuthState = { error?: string } | undefined;
 
@@ -83,5 +84,5 @@ export async function registerAction(_prev: AuthState, formData: FormData): Prom
 }
 
 export async function logoutAction(): Promise<void> {
-  await signOut({ redirectTo: "/" });
+  await signOut({ redirectTo: `${MAIN_URL.origin}/` });
 }

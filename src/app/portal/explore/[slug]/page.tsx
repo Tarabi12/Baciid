@@ -5,6 +5,7 @@ import { ChevronLeft } from "lucide-react";
 import { getService } from "@/lib/content/services";
 import { timesheetSolutions } from "@/lib/content/timesheet";
 import { site } from "@/lib/site";
+import { siteHref } from "@/lib/hosts";
 import { Panel, btn } from "@/components/dashboard/kit";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -69,9 +70,9 @@ export default async function ExploreServicePage({ params }: { params: Promise<{
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{s.summary}</p>
         </div>
         <div className="flex gap-2">
-          <Link href={`/services/${s.slug}`} className={btn("secondary")}>
+          <a href={siteHref(`/services/${s.slug}`)} className={btn("secondary")}>
             Full details
-          </Link>
+          </a>
           <Link href={requestHref} className={btn("primary")}>
             Request this service
           </Link>

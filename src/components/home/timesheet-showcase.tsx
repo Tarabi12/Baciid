@@ -57,21 +57,21 @@ export function TimesheetShowcase() {
                   <span className="size-3 rounded-full bg-border-strong" />
                 </div>
                 <span className="mx-auto rounded-md bg-surface px-3 py-1 text-xs text-muted-foreground">
-                  Timesheet Accountant · Reporting &amp; Analytics
+                  Timesheet Accountant · Dashboard
                 </span>
                 <span className="w-9" aria-hidden />
               </div>
               <Image
-                src="/timesheet-light.png"
-                alt="TimeSheet Accountant reporting and analytics dashboard, light theme"
+                src="/timesheet-dashboard-light.png"
+                alt="TimeSheet Accountant business dashboard, light theme"
                 width={1917}
                 height={911}
                 className="only-light-block h-auto w-full"
                 sizes="(min-width: 1024px) 1120px, 100vw"
               />
               <Image
-                src="/timesheet-dark.png"
-                alt="TimeSheet Accountant reporting and analytics dashboard, dark theme"
+                src="/timesheet-dashboard-dark.png"
+                alt="TimeSheet Accountant business dashboard, dark theme"
                 width={1917}
                 height={907}
                 className="only-dark-block h-auto w-full"

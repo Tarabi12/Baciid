@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAreaPathname } from "./use-area-pathname";
 import {
   AppWindow,
   ArrowLeftRight,
@@ -40,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { logoutAction } from "@/lib/auth/actions";
+import { siteHref } from "@/lib/hosts";
 
 /** Icons are passed by key so Server Components can configure navigation. */
 const iconMap = {
@@ -128,7 +130,7 @@ function initials(name?: string | null, email?: string) {
 /* ------------------------------ sidebar ------------------------------- */
 
 const itemBase = "group relative flex h-9 w-full items-center gap-3 rounded-md text-[13.5px] transition-colors";
-const itemIdle = "text-muted-foreground hover:bg-surface-muted hover:text-foreground";
+const itemIdle = "text-muted-foreground hover:bg-sidebar-hover hover:text-foreground";
 const itemActive =
   "bg-plum-600/[0.08] font-medium text-foreground before:absolute before:left-0 before:top-2 before:bottom-2 before:w-[3px] before:rounded-r-full before:bg-plum-600";
 
@@ -145,7 +147,7 @@ function SidebarNav({
   onExpand?: () => void;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
+  const pathname = useAreaPathname(root);
 
   const initiallyOpen = () => {
     const open: Record<string, boolean> = {};
@@ -210,7 +212,7 @@ function SidebarNav({
                                 href={c.href}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground"
+                                className="flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-muted-foreground transition-colors hover:bg-sidebar-hover hover:text-foreground"
                               >
                                 {c.label}
                                 <ExternalLink className="size-3 opacity-60" />
@@ -224,7 +226,7 @@ function SidebarNav({
                                   "relative flex h-8 items-center rounded-md px-2.5 text-[13px] transition-colors",
                                   ci === ai
                                     ? "bg-plum-600/[0.08] font-medium text-foreground before:absolute before:-left-[11px] before:top-1.5 before:bottom-1.5 before:w-[2px] before:rounded-full before:bg-plum-600"
-                                    : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
+                                    : "text-muted-foreground hover:bg-sidebar-hover hover:text-foreground",
                                 )}
                               >
                                 {c.label}
@@ -324,9 +326,9 @@ function UserMenu({ user, settingsHref }: { user: User; settingsHref: string }) 
             <Link role="menuitem" href={settingsHref} className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-foreground hover:bg-surface-muted">
               <Settings className="size-4 text-muted-foreground" /> Account settings
             </Link>
-            <Link role="menuitem" href="/" className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-foreground hover:bg-surface-muted">
+            <a role="menuitem" href={siteHref("/")} className="flex items-center gap-2.5 rounded-md px-3 py-2 text-sm text-foreground hover:bg-surface-muted">
               <ExternalLink className="size-4 text-muted-foreground" /> baciid.com
-            </Link>
+            </a>
           </div>
           <div className="border-t border-border p-1">
             <form action={logoutAction}>
@@ -359,7 +361,7 @@ export function DashboardShell({
 }: Props) {
   const [drawer, setDrawer] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
-  const pathname = usePathname();
+  const pathname = useAreaPathname(homeHref);
 
   useEffect(() => {
     try {
@@ -389,6 +391,8 @@ export function DashboardShell({
 
   return (
     <div className="min-h-screen bg-background">
+      {/* The marketing header/footer never show inside the portal or admin. */}
+      <style>{"[data-site-chrome]{display:none!important}"}</style>
       {/* Top bar — one continuous bar across the full width */}
       <header className="sticky top-0 z-40 flex h-14 items-center border-b border-border bg-surface print:hidden">
         <div className={cn("flex h-full shrink-0 items-center gap-1.5 pl-2 pr-3 lg:pl-3", !collapsed && "lg:w-60")}>
@@ -413,10 +417,6 @@ export function DashboardShell({
         </div>
 
         <div className="flex min-w-0 flex-1 items-center gap-2 px-2 sm:px-4 lg:px-6">
-          <span className="hidden whitespace-nowrap rounded border border-border px-2 py-0.5 text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground xl:inline">
-            {area}
-          </span>
-
           <div className="flex-1" />
 
           {searchHref && (
@@ -465,8 +465,9 @@ export function DashboardShell({
       <div className="lg:flex">
         {/* Desktop sidebar */}
         <aside
+          aria-label={`${area} navigation`}
           className={cn(
-            "sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-200 print:hidden lg:flex",
+            "sticky top-14 hidden h-[calc(100vh-3.5rem)] shrink-0 flex-col border-r border-border bg-sidebar transition-[width] duration-200 print:hidden lg:flex",
             collapsed ? "w-[4.25rem]" : "w-60",
           )}
         >
@@ -489,7 +490,7 @@ export function DashboardShell({
       {drawer && (
         <div className="fixed inset-0 z-50 lg:hidden print:hidden">
           <button aria-label="Close menu" className="absolute inset-0 bg-black/40" onClick={() => setDrawer(false)} />
-          <aside className="absolute inset-y-0 left-0 flex w-[17rem] flex-col border-r border-border bg-surface shadow-2xl">
+          <aside className="absolute inset-y-0 left-0 flex w-[17rem] flex-col border-r border-border bg-sidebar shadow-2xl">
             <div className="flex h-14 shrink-0 items-center justify-between border-b border-border pl-4 pr-2">
               <Logo href={homeHref} markClassName="h-8" />
               <button

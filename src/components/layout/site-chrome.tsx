@@ -7,8 +7,9 @@ import { Footer } from "./footer";
 /**
  * Renders the marketing chrome (Header + Footer) for the public website, but
  * stays out of the way on the customer portal and admin back office, which
- * provide their own shells. This lets those areas live under the same root
- * layout without inheriting the corporate navigation.
+ * provide their own shells. On the portal/admin subdomains the browser path
+ * has no /portal prefix, so the dashboard shell also hides anything marked
+ * data-site-chrome with CSS.
  */
 export function SiteChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -20,9 +21,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <Header />
+      <div data-site-chrome>
+        <Header />
+      </div>
       <main id="main">{children}</main>
-      <Footer />
+      <div data-site-chrome>
+        <Footer />
+      </div>
     </>
   );
 }

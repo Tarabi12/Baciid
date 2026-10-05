@@ -439,3 +439,18 @@ model CmsContent {
   value     Json
   updatedAt DateTime @updatedAt
 }
+
+// Newsletter sign-ups from the website footer.
+model NewsletterSubscriber {
+  id             String    @id @default(cuid())
+  email          String    @unique
+  // Opaque token used in the unsubscribe link.
+  token          String    @unique @default(cuid())
+  subscribed     Boolean   @default(true)
+  source         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  unsubscribedAt DateTime?
+
+  @@index([subscribed, createdAt])
+}

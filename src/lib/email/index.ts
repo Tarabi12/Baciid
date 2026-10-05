@@ -166,3 +166,16 @@ export function contactReceivedEmail(p: { to: string; name: string }): EmailMess
       <p>Thanks for contacting ${site.name}. Our team will get back to you shortly.</p>`),
   };
 }
+
+export function newsletterWelcomeEmail(p: { to: string; unsubscribeUrl: string }): EmailMessage {
+  return {
+    to: p.to,
+    subject: `You're subscribed to ${site.name} updates`,
+    text: `Thanks for subscribing to ${site.name}. We'll send occasional updates on business technology, hosting and new services — no more than a couple of emails a month. Unsubscribe any time: ${p.unsubscribeUrl}`,
+    html: layout("Thanks for subscribing", `
+      <p>You're now on the ${site.name} mailing list.</p>
+      <p>We'll send occasional updates on business technology, accounting and hosting, plus news about our services. No more than a couple of emails a month.</p>
+      <p><a href="${site.url}/resources" style="display:inline-block;background:#7D00FA;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px">Read our latest articles</a></p>
+      <p style="margin-top:20px;color:#888;font-size:12px">Didn't sign up, or changed your mind? <a href="${p.unsubscribeUrl}" style="color:#888">Unsubscribe</a>.</p>`),
+  };
+}
