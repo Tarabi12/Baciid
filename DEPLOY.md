@@ -160,3 +160,21 @@ bash /var/www/baciid/deploy/deploy.sh
 - **Database:** stays on Supabase — nothing to install on the VPS. Migrations run with `npx prisma migrate deploy`.
 - **20i / email:** flip `RESELLER_PROVIDER="20i"` and `EMAIL_PROVIDER="resend"` in `.env` (then `pm2 restart baciid`) once those are ready.
 - **Logs:** `pm2 logs baciid` ; **status:** `pm2 status` ; **restart:** `pm2 restart baciid`.
+
+## Automatic deploys (GitHub Actions)
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which SSHes into the VPS and runs
+`deploy/deploy.sh` (update code, `npm ci`, migrations, build, `pm2 restart`, health check).
+Watch runs under the repo's **Actions** tab; a run can also be started by hand there (**Run workflow**).
+
+One-time setup on the VPS (as root):
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/github_actions -N "" -C github-actions
+echo "command=\"bash /var/www/baciid/deploy/deploy.sh\",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty $(cat ~/.ssh/github_actions.pub)" >> ~/.ssh/authorized_keys
+cat ~/.ssh/github_actions                      # -> secret VPS_SSH_KEY
+cat /etc/ssh/ssh_host_ed25519_key.pub | cut -d' ' -f1,2   # -> secret VPS_HOST_KEY
+```
+
+Add both values in GitHub: **Settings → Secrets and variables → Actions → New repository secret**.
+The key in `authorized_keys` is restricted to running the deploy script — it cannot open a shell.
