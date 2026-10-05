@@ -41,6 +41,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     {
       title: "System",
       items: [
+        { label: "Infrastructure", href: "/admin/infrastructure", icon: "server" },
         { label: "Integrations", href: "/admin/integrations", icon: "plug" },
         ...(superAdmin ? [{ label: "Team & roles", href: "/admin/users", icon: "shield" as const }] : []),
       ],

@@ -1,0 +1,244 @@
+/**
+ * 20i reseller API client for the admin "Infrastructure" area. Server-only.
+ *
+ * Read endpoints below were verified against the live account. Write payloads
+ * follow 20i's reseller API ({"value": …} setters, addWeb, userStatus, dns
+ * "new"/"delete"); any 20i error message is surfaced to the admin unchanged.
+ *
+ * Auth: Authorization: Bearer base64(general API key) — see TWENTYI_API_KEY.
+ */
+
+const BASE_URL = (process.env.TWENTYI_API_BASE_URL || "https://api.20i.com").replace(/\/$/, "");
+
+function token(): string {
+  const bearer = process.env.TWENTYI_BEARER_TOKEN;
+  if (bearer) return bearer;
+  const key = process.env.TWENTYI_API_KEY || process.env.RESELLER_API_KEY;
+  if (!key) throw new TwentyIError("20i is not configured. Set TWENTYI_API_KEY on the server.", 0);
+  return Buffer.from(key.trim()).toString("base64");
+}
+
+export class TwentyIError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function call<T>(method: "GET" | "POST", path: string, body?: unknown): Promise<T> {
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token()}`,
+      Accept: "application/json",
+      ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+    signal: AbortSignal.timeout(25_000),
+  });
+  const text = await res.text();
+  let data: unknown = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = text;
+  }
+  const apiError = data && typeof data === "object" && "error" in data ? (data as { error?: { message?: string } }).error : null;
+  if (!res.ok || apiError) {
+    const msg = apiError?.message || (typeof data === "string" && data) || `HTTP ${res.status}`;
+    throw new TwentyIError(`20i ${method} ${path}: ${msg}`, res.status);
+  }
+  return data as T;
+}
+
+const get = <T>(path: string) => call<T>("GET", path);
+const post = <T>(path: string, body: unknown) => call<T>("POST", path, body);
+const pkg = (id: string | number) => `/package/${encodeURIComponent(String(id))}`;
+
+/* ------------------------------------------------------------------ */
+/* Types (only the fields we use)                                      */
+/* ------------------------------------------------------------------ */
+
+export type Reseller = { id: number; spec: string; defaultLocation: string; platformTypes: string[] };
+export type PackageType = { id: number; label: string; platform: string };
+
+export type PackageSummary = {
+  id: number;
+  name: string;
+  names: string[];
+  enabled: boolean;
+  created: string;
+  packageTypeName: string;
+  platform: string;
+  location?: string;
+  typeRef: number;
+  isWordpress?: boolean;
+};
+
+export type WebInfo = {
+  id: number;
+  name: string;
+  names: string[];
+  packageTypeName: string;
+  platform: string;
+  setupComplete: boolean;
+  typeRef: number;
+  ftpUsers: { Id: number; Username: string }[];
+  info: {
+    ftpserver?: string;
+    ip4Address?: string;
+    ip6Address?: string;
+    zone?: string;
+    homeDirectory?: string;
+    temporaryUrls?: Record<string, string>;
+    statsUrls?: Record<string, string>;
+  };
+};
+
+export type WebUsage = {
+  Bandwidth?: { MbIn: number; MbOut: number; Hits: number };
+  DiskMb?: number;
+  FtpAccounts?: number;
+  MySqlDatabases?: number;
+  MySqlUsers?: number;
+  CronJobs?: number;
+  SshPublicKeys?: number;
+  ServerAliases?: number;
+};
+
+export type DnsRecord = {
+  ref: string | number | null;
+  host: string;
+  type: string;
+  ip?: string;
+  ipv6?: string;
+  target?: string;
+  txt?: string;
+  pri?: number;
+  [k: string]: unknown;
+};
+
+export type EmailDomain = {
+  domain?: { id: string };
+  mailbox: { id: string; local: string; quotaMB?: number; receive?: boolean; send?: boolean }[];
+  forward: { id: string; local: string; remote: string }[];
+  responder: unknown[];
+  catchall: unknown[];
+  primaryDomain?: string;
+};
+
+export type Domain20i = { id: number | string; name: string; expiryDate?: string; enabled?: boolean; [k: string]: unknown };
+
+/* ------------------------------------------------------------------ */
+/* Reads                                                               */
+/* ------------------------------------------------------------------ */
+
+export async function getReseller(): Promise<Reseller | null> {
+  const list = await get<Reseller[]>("/reseller");
+  return Array.isArray(list) ? (list[0] ?? null) : null;
+}
+
+export async function getBalance(): Promise<string> {
+  const r = await get<{ balance: string }>("/reseller/*/accountBalance");
+  return r?.balance ?? "0.00";
+}
+
+export async function listPackageTypes(): Promise<PackageType[]> {
+  const list = await get<PackageType[]>("/reseller/*/packageTypes");
+  return (list ?? []).map((t) => ({ id: t.id, label: t.label, platform: t.platform }));
+}
+
+export async function listPackages(): Promise<PackageSummary[]> {
+  return (await get<PackageSummary[]>("/package")) ?? [];
+}
+
+export async function getPackageStatus(id: string | number): Promise<{ enabled: boolean; names: string[]; created: string; typeRef: number }> {
+  const p = await get<{ enabled: boolean; names: string[]; created: string; typeRef: number }>(pkg(id));
+  return { enabled: Boolean(p.enabled), names: p.names ?? [], created: p.created, typeRef: p.typeRef };
+}
+
+/** Web details. 20i also returns FTP passwords here; they are dropped and never leave this function. */
+export async function getWeb(id: string | number): Promise<WebInfo> {
+  const w = await get<WebInfo & { ftp_credentials?: unknown }>(`${pkg(id)}/web`);
+  const { ftp_credentials: _secret, ...safe } = w;
+  void _secret;
+  return safe;
+}
+
+export const getUsage = (id: string | number) => get<WebUsage>(`${pkg(id)}/web/usage`);
+export const getPhpVersion = (id: string | number) => get<string>(`${pkg(id)}/web/phpVersion`);
+export const getForceSsl = (id: string | number) => get<boolean>(`${pkg(id)}/web/forceSSL`);
+export const getCertificates = (id: string | number) => get<unknown[]>(`${pkg(id)}/web/certificates`);
+export const getLogs = (id: string | number) => get<{ access_log?: string; error_log?: string }>(`${pkg(id)}/web/logs`);
+export const getDatabases = (id: string | number) => get<unknown[]>(`${pkg(id)}/web/mysqlDatabases`);
+
+export async function getDns(id: string | number): Promise<Record<string, DnsRecord[]>> {
+  const d = await get<Record<string, { records: DnsRecord[] }>>(`${pkg(id)}/dns`);
+  const out: Record<string, DnsRecord[]> = {};
+  for (const [domain, v] of Object.entries(d ?? {})) out[domain] = v?.records ?? [];
+  return out;
+}
+
+export async function getEmail(id: string | number): Promise<Record<string, EmailDomain>> {
+  const domains = Object.keys((await get<Record<string, unknown>>(`${pkg(id)}/email`)) ?? {});
+  const entries = await Promise.all(
+    domains.map(async (d) => [d, await get<EmailDomain>(`${pkg(id)}/email/${encodeURIComponent(d)}`)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+export async function listDomains(): Promise<Domain20i[]> {
+  return (await get<Domain20i[]>("/domain")) ?? [];
+}
+
+/* ------------------------------------------------------------------ */
+/* Writes                                                              */
+/* ------------------------------------------------------------------ */
+
+/** Create a hosting package. Returns the new 20i package id. */
+export async function createPackage(input: { type: number; domain: string; extraDomains?: string[]; label?: string }): Promise<string> {
+  const r = await post<unknown>("/reseller/*/addWeb", {
+    type: input.type,
+    domain_name: input.domain,
+    extra_domain_names: input.extraDomains ?? [],
+    ...(input.label ? { label: input.label } : {}),
+  });
+  const id = typeof r === "object" && r && "result" in r ? (r as { result: unknown }).result : r;
+  if (id == null || id === false) throw new TwentyIError("20i did not return a package id.", 200);
+  return String(id);
+}
+
+/** Enable (unsuspend) or disable (suspend) a package. */
+export const setPackageEnabled = (id: string | number, enabled: boolean) =>
+  post(`${pkg(id)}/userStatus`, { includeRepeated: true, subservices: { default: enabled } });
+
+export const deletePackage = (id: string | number) => post("/reseller/*/deleteWeb", { "delete-id": [String(id)] });
+
+export const changePackageType = (id: string | number, typeRef: number) =>
+  post("/reseller/*/updatePackage", { id: [String(id)], packageBundleTypes: { [String(id)]: typeRef } });
+
+export const setPhpVersion = (id: string | number, version: string) => post(`${pkg(id)}/web/phpVersion`, { value: version });
+export const setForceSsl = (id: string | number, value: boolean) => post(`${pkg(id)}/web/forceSSL`, { value });
+
+/** Add one DNS record. `fields` holds the type-specific value (ip, ipv6, target, txt, pri…). */
+export const addDnsRecord = (id: string | number, type: string, record: Record<string, string | number>) =>
+  post(`${pkg(id)}/dns`, { new: { [type]: [record] } });
+
+export const deleteDnsRecord = (id: string | number, ref: string) => post(`${pkg(id)}/dns`, { delete: [ref] });
+
+export const createMailbox = (id: string | number, emailDomainId: string, local: string, password: string) =>
+  post(`${pkg(id)}/email/${encodeURIComponent(emailDomainId)}`, {
+    new: { mailbox: { local, receive: true, send: true, password } },
+  });
+
+export const deleteMailbox = (id: string | number, emailDomainId: string, mailboxId: string) =>
+  post(`${pkg(id)}/email/${encodeURIComponent(emailDomainId)}`, { delete: [mailboxId] });
+
+/** PHP versions offered in the admin selector. */
+export const PHP_VERSIONS = ["php74", "php80", "php81", "php82", "php83"] as const;
+
+export function isConfigured(): boolean {
+  return Boolean(process.env.TWENTYI_BEARER_TOKEN || process.env.TWENTYI_API_KEY || process.env.RESELLER_API_KEY);
+}

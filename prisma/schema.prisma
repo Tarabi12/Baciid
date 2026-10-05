@@ -192,8 +192,9 @@ model HostingPackage {
 // A provisioned hosting instance sold from a package.
 model HostingProduct {
   id                String          @id @default(cuid())
-  package           HostingPackage  @relation(fields: [packageId], references: [id])
-  packageId         String
+  // Catalogue entry (optional: products provisioned straight from the reseller have none).
+  package           HostingPackage? @relation(fields: [packageId], references: [id])
+  packageId         String?
   service           CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
   serviceId         String          @unique
   primaryDomain     String?
@@ -453,4 +454,20 @@ model NewsletterSubscriber {
   unsubscribedAt DateTime?
 
   @@index([subscribed, createdAt])
+}
+
+// Audit trail of actions taken against the hosting reseller (20i) from the admin.
+model ProviderEvent {
+  id        String   @id @default(cuid())
+  provider  String   @default("20i")
+  action    String
+  // What the action targeted, e.g. "package:3940857" or "domain:example.so".
+  target    String?
+  ok        Boolean
+  message   String?
+  actorId   String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([target])
 }

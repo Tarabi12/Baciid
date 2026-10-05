@@ -147,8 +147,8 @@ export const twentyIProvider: ResellerProvider = {
     try {
       const resp = await post<Record<string, unknown>>("/reseller/*/addWeb", {
         type: request.packageId,
-        domainName: request.domain,
-        extraDomainNames: [],
+        domain_name: request.domain,
+        extra_domain_names: [],
       });
       return {
         reference: String(resp.result ?? resp.id ?? ""),
