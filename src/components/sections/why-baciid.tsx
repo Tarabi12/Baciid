@@ -5,13 +5,15 @@ export function WhyBaciid() {
   return (
     <div>
       <Reveal>
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="kicker">Why Baciid</span>
-          <h2 className="mx-auto mt-6 max-w-2xl text-balance text-4xl leading-[1.06] sm:text-5xl">
-            One partner. Multiple business needs.{" "}
-            <span className="accent-italic">Practical solutions.</span>
-          </h2>
-          <p className="mx-auto mt-6 max-w-xl text-pretty leading-relaxed text-muted-foreground">
+        <div className="grid gap-6 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <div className="lg:col-span-7">
+            <span className="kicker">Why Baciid</span>
+            <h2 className="mt-6 max-w-2xl text-balance text-4xl leading-[1.06] sm:text-5xl">
+              One partner. Multiple business needs.{" "}
+              <span className="accent-italic">Practical solutions.</span>
+            </h2>
+          </div>
+          <p className="max-w-xl text-pretty leading-relaxed text-muted-foreground lg:col-span-5">
             We bring technology, finance, and brand together under one roof, so businesses
             move from fragmented processes toward connected systems and better decisions.
           </p>

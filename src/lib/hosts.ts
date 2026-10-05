@@ -49,6 +49,7 @@ export const ADMIN_SEGMENTS = new Set([
   "integrations",
   "invoices",
   "orders",
+  "settings",
   "subscribers",
   "support",
   "users",

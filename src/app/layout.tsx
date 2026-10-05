@@ -5,7 +5,7 @@ import "./globals.css";
 import { site } from "@/lib/site";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
-import { getCmsRaw } from "@/lib/cms";
+import { getCmsRaw, getFooterSettings } from "@/lib/cms";
 
 // Caviar Dreams, the brand typeface (the logo family). Used for titles/headings.
 const caviar = localFont({
@@ -85,7 +85,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const announcement = await getCmsRaw("site.announcement");
+  const [announcement, footerSettings] = await Promise.all([getCmsRaw("site.announcement"), getFooterSettings()]);
   const orgJsonLd = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -108,7 +108,7 @@ export default async function RootLayout({
           Skip to content
         </a>
         <AnnouncementBar message={announcement} />
-        <SiteChrome>{children}</SiteChrome>
+        <SiteChrome footer={footerSettings}>{children}</SiteChrome>
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}

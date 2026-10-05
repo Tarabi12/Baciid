@@ -26,7 +26,7 @@ export function AnnouncementBar({ message }: { message: string }) {
   if (dismissed) return null;
 
   return (
-    <div className="relative border-b border-plum-600/20 bg-plum-600/10 px-10 py-2 text-center text-sm font-medium text-plum-700">
+    <div data-site-chrome className="relative border-b border-plum-600/20 bg-plum-600/10 px-10 py-2 text-center text-sm font-medium text-plum-700">
       <span>{message}</span>
       <button
         type="button"

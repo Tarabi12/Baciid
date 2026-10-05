@@ -8,7 +8,8 @@ import { db } from "@/lib/db";
  * tag whenever an admin saves (see saveCmsAction). Admin editing reads directly
  * for accuracy.
  */
-export type CmsField = { key: string; label: string; default: string; multiline?: boolean };
+export type CmsGroup = "content" | "contact" | "social";
+export type CmsField = { key: string; label: string; default: string; multiline?: boolean; group?: CmsGroup; placeholder?: string };
 
 export const CMS_TAG = "cms";
 
@@ -26,6 +27,18 @@ export const CMS_FIELDS: CmsField[] = [
     multiline: false,
     default: "",
   },
+
+  // Contact details shown in the footer (Admin → Site settings).
+  { key: "contact.email", group: "contact", label: "Email", default: "info@baciid.com" },
+  { key: "contact.phone", group: "contact", label: "Phone (WhatsApp)", default: "+252617561444", placeholder: "+252617561444" },
+  { key: "contact.location", group: "contact", label: "Location", default: "Somalia" },
+
+  // Social profiles; an icon shows in the footer for each one that has a link.
+  { key: "social.facebook", group: "social", label: "Facebook", default: "", placeholder: "https://facebook.com/…" },
+  { key: "social.linkedin", group: "social", label: "LinkedIn", default: "", placeholder: "https://linkedin.com/company/…" },
+  { key: "social.x", group: "social", label: "X (Twitter)", default: "", placeholder: "https://x.com/…" },
+  { key: "social.instagram", group: "social", label: "Instagram", default: "", placeholder: "https://instagram.com/…" },
+  { key: "social.youtube", group: "social", label: "YouTube", default: "", placeholder: "https://youtube.com/@…" },
 ];
 
 export function cmsDefault(key: string): string {
@@ -80,4 +93,30 @@ export async function getCmsValue(key: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+export type FooterSettings = {
+  email: string;
+  phone: string;
+  location: string;
+  social: { name: "facebook" | "linkedin" | "x" | "instagram" | "youtube"; label: string; href: string }[];
+};
+
+/** Public: contact + social settings for the footer (cached). */
+export async function getFooterSettings(): Promise<FooterSettings> {
+  const socials = ["facebook", "linkedin", "x", "instagram", "youtube"] as const;
+  const [email, phone, location, ...links] = await Promise.all([
+    getCms("contact.email"),
+    getCms("contact.phone"),
+    getCms("contact.location"),
+    ...socials.map((n) => getCmsRaw(`social.${n}`)),
+  ]);
+  return {
+    email,
+    phone,
+    location,
+    social: socials
+      .map((name, i) => ({ name, label: CMS_FIELDS.find((f) => f.key === `social.${name}`)?.label ?? name, href: links[i].trim() }))
+      .filter((s) => s.href.startsWith("https://") || s.href.startsWith("http://")),
+  };
 }

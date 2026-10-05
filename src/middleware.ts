@@ -58,6 +58,9 @@ export default auth((req) => {
   if (underPortal) return redirectTo(PORTAL_URL, stripBase(pathname, "/portal"), search);
   if (underAdmin) return redirectTo(ADMIN_URL, stripBase(pathname, "/admin"), search);
 
+  // Sign-in lives on the client area host, so the session cookie and design match.
+  if (area === "main" && pathname === "/login") return redirectTo(PORTAL_URL, "/login", search);
+
   if (area === "main" || isShared(pathname)) return NextResponse.next();
 
   const base = area === "portal" ? PORTAL_URL : ADMIN_URL;

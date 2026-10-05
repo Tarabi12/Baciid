@@ -18,37 +18,57 @@ function ErrorNote({ state }: { state: AuthState }) {
   );
 }
 
-export function LoginForm() {
+type LoginVariant = "client" | "admin";
+
+const loginStyles: Record<LoginVariant, { label: string; input: string; link: string; button: string; error: string }> = {
+  client: {
+    label: "block text-[13px] font-medium text-foreground",
+    input:
+      "mt-1.5 h-11 w-full rounded-lg border border-border bg-surface px-3.5 text-[15px] text-foreground outline-none transition placeholder:text-muted-foreground/70 focus:border-plum-600 focus:ring-4 focus:ring-plum-600/12",
+    link: "text-[13px] font-medium text-plum-700 hover:underline",
+    button:
+      "inline-flex h-11 w-full items-center justify-center rounded-lg bg-plum-600 text-sm font-semibold text-white transition-colors hover:bg-plum-700 disabled:opacity-70",
+    error: "rounded-lg border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-600 dark:text-red-400",
+  },
+  admin: {
+    label: "block text-[13px] font-medium text-white/80",
+    input:
+      "mt-1.5 h-11 w-full rounded-lg border border-white/10 bg-white/[0.04] px-3.5 text-[15px] text-white outline-none transition placeholder:text-white/30 focus:border-plum-400 focus:ring-4 focus:ring-plum-500/15",
+    link: "text-[13px] font-medium text-plum-300 hover:underline",
+    button:
+      "inline-flex h-11 w-full items-center justify-center rounded-lg bg-white text-sm font-semibold text-black transition-colors hover:bg-plum-100 disabled:opacity-70",
+    error: "rounded-lg border border-red-400/30 bg-red-500/10 px-3.5 py-2.5 text-sm text-red-300",
+  },
+};
+
+export function LoginForm({ variant = "client" }: { variant?: LoginVariant }) {
   const [state, action, pending] = useActionState(loginAction, undefined);
+  const st = loginStyles[variant];
   return (
     <form action={action} className="space-y-5">
-      <ErrorNote state={state} />
+      {state?.error && (
+        <p className={st.error} role="alert">
+          {state.error}
+        </p>
+      )}
+      <label className={st.label}>
+        Email
+        <input name="email" type="email" autoComplete="email" required placeholder="you@company.com" className={st.input} />
+      </label>
       <div>
-        <label htmlFor="email" className={label}>
-          Email
-        </label>
-        <input id="email" name="email" type="email" autoComplete="email" required placeholder="you@company.com" className={field} />
-      </div>
-      <div>
-        <div className="mb-1.5 flex items-center justify-between">
-          <label htmlFor="password" className={label + " mb-0"}>
+        <div className="flex items-center justify-between">
+          <label htmlFor="password" className={st.label}>
             Password
           </label>
-          <Link href="/forgot-password" className="text-sm font-medium text-plum-700 hover:underline">
-            Forgot?
+          <Link href="/forgot-password" className={st.link}>
+            Forgot password?
           </Link>
         </div>
-        <input id="password" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" className={field} />
+        <input id="password" name="password" type="password" autoComplete="current-password" required placeholder="••••••••" className={st.input} />
       </div>
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
+      <button type="submit" className={st.button} disabled={pending}>
         {pending ? "Signing in…" : "Sign in"}
-      </Button>
-      <p className="text-center text-sm text-muted-foreground">
-        Need an account?{" "}
-        <Link href="/contact" className="font-semibold text-plum-700 hover:underline">
-          Contact our team
-        </Link>
-      </p>
+      </button>
     </form>
   );
 }

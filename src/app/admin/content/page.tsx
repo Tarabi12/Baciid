@@ -33,7 +33,8 @@ function formatDate(d: Date) {
 
 export default async function AdminContentPage() {
   const posts = await getPosts();
-  const cmsValues = await Promise.all(CMS_FIELDS.map((f) => getCmsValue(f.key)));
+  const contentFields = CMS_FIELDS.filter((f) => !f.group || f.group === "content");
+  const cmsValues = await Promise.all(contentFields.map((f) => getCmsValue(f.key)));
 
   return (
     <div className="mx-auto max-w-4xl">
@@ -106,7 +107,7 @@ export default async function AdminContentPage() {
       <section className="mb-10">
         <h2 className="mb-4 font-display text-lg font-semibold text-foreground">Site content</h2>
         <div className="space-y-4">
-          {CMS_FIELDS.map((f, i) => (
+          {contentFields.map((f, i) => (
             <form key={f.key} action={saveCmsAction} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-soft)]">
               <input type="hidden" name="key" value={f.key} />
               <label htmlFor={`cms-${f.key}`} className="mb-1.5 block text-sm font-semibold text-foreground">{f.label}</label>

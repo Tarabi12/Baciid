@@ -1,26 +1,34 @@
 import Link from "next/link";
 import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { footerNav, site } from "@/lib/site";
+import type { FooterSettings } from "@/lib/cms";
 import { Container } from "@/components/ui/container";
 import { Logo } from "@/components/ui/logo";
+import { BrandIcon } from "@/components/ui/brand-icons";
 import { NewsletterForm } from "./newsletter-form";
+import { FooterPattern } from "./footer-pattern";
 
-export function Footer() {
+const DEFAULT_SETTINGS: FooterSettings = { email: site.email, phone: "+252617561444", location: site.location, social: [] };
+
+export function Footer({ settings = DEFAULT_SETTINGS }: { settings?: FooterSettings }) {
   const year = new Date().getFullYear();
   const columns = Object.entries(footerNav).filter(([group]) => group !== "Legal");
   const legal = footerNav.Legal;
+  const whatsapp = settings.phone.replace(/[^\d]/g, "");
 
   return (
-    <footer className="relative overflow-hidden bg-black text-white">
-      <Container>
+    <footer className="relative isolate overflow-hidden bg-[#140a22] text-white">
+      <FooterPattern />
+
+      <Container className="relative">
         {/* Newsletter */}
-        <div className="grid gap-8 border-b border-white/10 py-14 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-16">
+        <div className="grid gap-8 py-14 lg:grid-cols-12 lg:items-center lg:gap-10 lg:py-16">
           <div className="lg:col-span-6">
             <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-plum-300">Newsletter</p>
             <h2 className="mt-3 max-w-lg font-display text-[28px] leading-tight text-white sm:text-[32px]">
               Practical notes for growing businesses.
             </h2>
-            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/55">
+            <p className="mt-3 max-w-md text-sm leading-relaxed text-white/60">
               Accounting, systems and online presence — short, useful updates from the Baciid team, plus news when we launch something new.
             </p>
           </div>
@@ -29,29 +37,64 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Links */}
+        <div className="h-px bg-white/[0.06]" />
+
+        {/* Brand + links */}
         <div className="grid gap-12 py-14 lg:grid-cols-12 lg:gap-10">
           <div className="lg:col-span-4">
             <Logo inverse />
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/55">{site.description}</p>
-            <ul className="mt-6 space-y-2.5 text-sm">
+            <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/60">{site.description}</p>
+
+            <ul className="mt-6 space-y-3 text-sm">
+              {whatsapp && (
+                <li>
+                  <a
+                    href={`https://wa.me/${whatsapp}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2.5 text-white/80 transition-colors hover:text-white"
+                  >
+                    <BrandIcon name="whatsapp" className="size-4 text-[#25D366]" />
+                    {settings.phone}
+                  </a>
+                </li>
+              )}
               <li>
-                <a href={`mailto:${site.email}`} className="inline-flex items-center gap-2.5 text-white/75 transition-colors hover:text-white">
-                  <Mail className="size-4 text-white/40" strokeWidth={1.75} />
-                  {site.email}
+                <a href={`mailto:${settings.email}`} className="inline-flex items-center gap-2.5 text-white/80 transition-colors hover:text-white">
+                  <Mail className="size-4 text-white/45" strokeWidth={1.75} />
+                  {settings.email}
                 </a>
               </li>
-              <li className="inline-flex items-center gap-2.5 text-white/75">
-                <MapPin className="size-4 text-white/40" strokeWidth={1.75} />
-                {site.location}
+              <li className="inline-flex items-center gap-2.5 text-white/80">
+                <MapPin className="size-4 text-white/45" strokeWidth={1.75} />
+                {settings.location}
               </li>
             </ul>
+
+            {settings.social.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="Social media">
+                {settings.social.map((s) => (
+                  <li key={s.name}>
+                    <a
+                      href={s.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={s.label}
+                      title={s.label}
+                      className="flex size-10 items-center justify-center rounded-lg bg-plum-600 text-white transition-all hover:-translate-y-0.5 hover:bg-plum-500"
+                    >
+                      <BrandIcon name={s.name} className="size-[18px]" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 lg:col-span-8">
             {columns.map(([group, links]) => (
               <div key={group}>
-                <h3 className="text-[12px] font-medium uppercase tracking-[0.14em] text-white/40">{group}</h3>
+                <h3 className="text-[12px] font-medium uppercase tracking-[0.14em] text-white/45">{group}</h3>
                 <ul className="mt-4 space-y-2.5">
                   {links.map((link) => (
                     <li key={link.href}>
@@ -67,21 +110,16 @@ export function Footer() {
         </div>
 
         {/* Client area strip */}
-        <div className="flex flex-col gap-4 rounded-xl border border-white/10 bg-white/[0.03] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-white/65">
-            Already a client? Manage your hosting, domains and invoices in one place.
-          </p>
-          <Link
-            href="/portal"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-white transition-colors hover:text-plum-300"
-          >
+        <div className="flex flex-col gap-3 rounded-xl bg-plum-100 px-5 py-4 text-plum-950 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm">Already a client? Manage your hosting, domains and invoices in one place.</p>
+          <Link href="/portal" className="inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-plum-800 transition-colors hover:text-plum-950">
             Go to your client area
             <ArrowUpRight className="size-4" />
           </Link>
         </div>
 
         {/* Bottom bar */}
-        <div className="flex flex-col gap-4 py-8 text-[13px] text-white/45 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-col gap-4 py-8 text-[13px] text-white/50 md:flex-row md:items-center md:justify-between">
           <p>
             © {year} {site.name}. All rights reserved.
           </p>
@@ -94,13 +132,6 @@ export function Footer() {
           </div>
         </div>
       </Container>
-
-      {/* Oversized wordmark, cropped by the page edge */}
-      <div aria-hidden className="pointer-events-none select-none">
-        <p className="-mb-[0.22em] text-center font-display text-[22vw] font-bold leading-none tracking-tight text-white/[0.035]">
-          Baciid
-        </p>
-      </div>
     </footer>
   );
 }

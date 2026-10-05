@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { Header } from "./header";
 import { Footer } from "./footer";
+import type { FooterSettings } from "@/lib/cms";
 
 /**
  * Renders the marketing chrome (Header + Footer) for the public website, but
@@ -11,7 +12,7 @@ import { Footer } from "./footer";
  * has no /portal prefix, so the dashboard shell also hides anything marked
  * data-site-chrome with CSS.
  */
-export function SiteChrome({ children }: { children: React.ReactNode }) {
+export function SiteChrome({ children, footer }: { children: React.ReactNode; footer?: FooterSettings }) {
   const pathname = usePathname();
   const bare = pathname.startsWith("/portal") || pathname.startsWith("/admin");
 
@@ -21,12 +22,12 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <div data-site-chrome>
+      <div data-site-chrome className="contents">
         <Header />
       </div>
       <main id="main">{children}</main>
-      <div data-site-chrome>
-        <Footer />
+      <div data-site-chrome className="contents">
+        <Footer settings={footer} />
       </div>
     </>
   );
