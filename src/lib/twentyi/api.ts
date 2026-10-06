@@ -298,26 +298,41 @@ export async function addSiteDomain(id: string | number, domain: string): Promis
 
 export const removeSiteDomain = (id: string | number, domain: string) => post<{ result?: string[] }>(`${pkg(id)}/names`, { rem: [domain] });
 
-/* Account-wide FTP allow-list (20i locks FTP to listed IPs). GET verified; POST shape checked after saving. */
-export async function getGlobalFtpAcl(): Promise<string[]> {
-  const r = await get<{ IpAddresses?: string[] }[]>("/global_ftp_acl");
-  return (Array.isArray(r) ? r[0]?.IpAddresses : []) ?? [];
+/*
+ * FTP lock. 20i locks FTP to listed IPs by default, and the account-wide list
+ * (/global_ftp_acl) is read-only over the API. A timed unlock on the package's
+ * FTP user is accepted (VERIFIED: the array form below), so the file manager
+ * unlocks the package for a short while each time it is used.
+ */
+export type FtpUser = { Id: number; Username: string; IsLocked: boolean; UnlockedUntil: string | null; isPrimary?: number };
+
+export async function getFtpUsers(id: string | number): Promise<FtpUser[]> {
+  const r = await get<(FtpUser & { Password?: string })[]>(`${pkg(id)}/web/ftpusers`);
+  // Never hand the FTP password to callers.
+  return (Array.isArray(r) ? r : []).map(({ Password: _secret, ...u }) => u);
 }
 
-export async function allowFtpFromIp(ip: string): Promise<string[]> {
-  const current = await getGlobalFtpAcl();
-  if (current.includes(ip)) return current;
-  await post("/global_ftp_acl", { IpAddresses: [...current, ip] });
-  const after = await getGlobalFtpAcl();
-  if (!after.includes(ip)) throw new TwentyIError(`20i didn't add ${ip} to the FTP allow-list.`, 200);
-  return after;
+export async function unlockFtp(id: string | number, minutes: number): Promise<void> {
+  const users = await getFtpUsers(id);
+  const user = users.find((u) => u.isPrimary) ?? users[0];
+  if (!user) throw new TwentyIError("This hosting has no file access account yet.", 0);
+  const until = Math.floor(Date.now() / 1000) + minutes * 60;
+  const r = await post<{ result?: { Id: number; IsLocked: boolean }[] }>(`${pkg(id)}/web/ftpusers`, {
+    update: { ftp: [{ id: user.Id, user: { UnlockedUntil: until } }] },
+  });
+  if (r?.result?.find((u) => u.Id === user.Id)?.IsLocked !== false) throw new TwentyIError("20i didn't unlock file access.", 200);
 }
 
-/** This server's public IP (set SERVER_PUBLIC_IP to skip the lookup). */
-export async function serverPublicIp(): Promise<string> {
-  if (process.env.SERVER_PUBLIC_IP) return process.env.SERVER_PUBLIC_IP.trim();
-  const r = await fetch("https://api.ipify.org?format=json", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
-  const j = (await r.json()) as { ip?: string };
-  if (!j.ip) throw new TwentyIError("Couldn't detect this server's public IP.", 0);
-  return j.ip;
+/*
+ * One-click apps. POST /web/oneclick installs into the site's web root (VERIFIED for
+ * WordPress: creates a "wordpress-…" database and the files; the owner then finishes
+ * at /wp-admin/install.php). 20i's wordpressIsInstalled route returns Not Found on
+ * standard Linux packages, so "installed" is read from the database name instead.
+ */
+export const installWordpress = (id: string | number, domain: string) =>
+  post<unknown>(`${pkg(id)}/web/oneclick`, { domain, httpsDomain: domain, oneclick: "wordpress", directory: "" });
+
+export async function hasWordpress(id: string | number): Promise<boolean> {
+  const dbs = await get<{ name?: string }[]>(`${pkg(id)}/web/mysqlDatabases`);
+  return (Array.isArray(dbs) ? dbs : []).some((d) => /^wordpress-/i.test(d.name ?? ""));
 }

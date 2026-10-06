@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getBalance, getGlobalFtpAcl, getReseller, isConfigured, listDomains, listPackages, listPackageTypes, serverPublicIp } from "@/lib/twentyi/api";
-import { enableFileAccessAction } from "@/lib/admin/infrastructure";
-import { SubmitButton } from "@/components/admin/submit-button";
+import { getBalance, getReseller, isConfigured, listDomains, listPackages, listPackageTypes } from "@/lib/twentyi/api";
 import { safe } from "@/lib/twentyi/safe";
 import { provisioningQueue } from "@/lib/twentyi/queries";
 import { db } from "@/lib/db";
@@ -26,7 +24,7 @@ export default async function InfrastructureOverview({ searchParams }: { searchP
   }
 
   const started = Date.now();
-  const [reseller, balance, packages, types, domains, queue, events, ftpAcl, serverIp] = await Promise.all([
+  const [reseller, balance, packages, types, domains, queue, events] = await Promise.all([
     safe(getReseller),
     safe(getBalance),
     safe(listPackages),
@@ -34,10 +32,7 @@ export default async function InfrastructureOverview({ searchParams }: { searchP
     safe(listDomains),
     provisioningQueue(),
     db.providerEvent.findMany({ orderBy: { createdAt: "desc" }, take: 8 }),
-    safe(getGlobalFtpAcl),
-    safe(serverPublicIp),
   ]);
-  const fileAccess = Boolean(serverIp.data && ftpAcl.data?.includes(serverIp.data));
   const latency = Date.now() - started;
   const reachable = !reseller.error;
   const pk = packages.data ?? [];
@@ -142,19 +137,15 @@ export default async function InfrastructureOverview({ searchParams }: { searchP
             </a>
           </Panel>
 
-          <Panel
-            title="File manager access"
-            description="Customers' file manager reaches their hosting over FTP from this server."
-            actions={<StatusBadge status={fileAccess ? "active" : "pending"} label={fileAccess ? "Enabled" : "Off"} />}
-          >
-            <p className="text-sm text-muted-foreground">
-              20i only allows FTP from listed IP addresses. This server: <span className="font-mono text-foreground">{serverIp.data ?? "unknown"}</span>
-            </p>
-            {!fileAccess && (
-              <form action={enableFileAccessAction} className="mt-3">
-                <SubmitButton pendingLabel="Enabling…">Enable file manager</SubmitButton>
-              </form>
-            )}
+          <Panel title="Customer tools" description="What clients can do themselves in their hosting.">
+            <ul className="space-y-2 text-sm text-muted-foreground">
+              <li>
+                <span className="font-medium text-foreground">File manager</span> unlocks the package&apos;s FTP for 2 hours each time it&apos;s used, so nothing needs switching on.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">WordPress</span> installs in one click from the hosting&apos;s Websites tab.
+              </li>
+            </ul>
           </Panel>
 
           <Panel title="Package types" flush>

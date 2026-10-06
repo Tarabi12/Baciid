@@ -238,6 +238,23 @@ export async function setForceSslAction(formData: FormData): Promise<void> {
   });
 }
 
+export async function installWordpressAction(formData: FormData): Promise<void> {
+  const user = await requireStaff();
+  const packageId = String(formData.get("packageId") ?? "");
+  const domain = String(formData.get("domain") ?? "").toLowerCase();
+  await run({
+    actorId: user.id,
+    action: "web.installWordpress",
+    target: `package:${packageId}`,
+    path: `${BASE}/packages/${packageId}?tab=settings`,
+    success: `WordPress installed on ${domain}. Finish setup at /wp-admin/install.php.`,
+    fn: async () => {
+      if (await api.hasWordpress(packageId)) throw new Error("WordPress is already installed on this package.");
+      await api.installWordpress(packageId, domain);
+    },
+  });
+}
+
 /* ------------------------------ DNS ------------------------------ */
 
 const DNS_FIELD: Record<string, string> = { A: "ip", AAAA: "ipv6", CNAME: "target", MX: "target", NS: "target", TXT: "txt" };
@@ -397,23 +414,4 @@ export async function registerDomainAction(formData: FormData): Promise<void> {
   }
   revalidatePath(BASE, "layout");
   back(`${BASE}/domains`, true, `${domain} registered at 20i.`);
-}
-
-/* ------------------------------ File manager access ------------------------------ */
-
-/** Allow this server to reach customers' files over FTP (adds its IP to 20i's FTP allow-list). */
-export async function enableFileAccessAction(): Promise<void> {
-  const user = await requireStaff(true);
-  let ip = "";
-  await run({
-    actorId: user.id,
-    action: "ftp.allowServer",
-    target: null,
-    path: BASE,
-    success: "File manager enabled: this server can now open customers' files.",
-    fn: async () => {
-      ip = await api.serverPublicIp();
-      await api.allowFtpFromIp(ip);
-    },
-  });
 }

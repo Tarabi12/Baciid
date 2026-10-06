@@ -23,6 +23,7 @@ import {
   customerUploadFilesAction,
   customerMakeFolderAction,
   customerDeletePathAction,
+  customerInstallWordpressAction,
   customerRemoveWebsiteAction,
   customerOpenWebmailAction,
   customerSetHttpsAction,
@@ -116,7 +117,14 @@ export default async function HostingDetailPage({
       )}
 
       {tab === "websites" && packageId && (
-        <WebsitesTab serviceId={service.id} packageId={packageId} limit={plan?.websites ?? 1} primary={domain} planName={plan?.name ?? "current"} />
+        <WebsitesTab
+          serviceId={service.id}
+          packageId={packageId}
+          limit={plan?.websites ?? 1}
+          primary={domain}
+          planName={plan?.name ?? "current"}
+          wordpress={pool !== "vps"}
+        />
       )}
       {tab === "files" && packageId && <FileManager serviceId={service.id} path={sp.path ?? "/"} />}
       {tab === "email" && packageId && <EmailTab serviceId={service.id} packageId={packageId} />}
@@ -544,14 +552,23 @@ async function WebsitesTab({
   limit,
   primary,
   planName,
+  wordpress,
 }: {
   serviceId: string;
   packageId: string;
   limit: number;
   primary: string | null;
   planName: string;
+  wordpress: boolean;
 }) {
-  const names = await safe(() => api.getNames(packageId));
+  const [names, wp, web] = await Promise.all([
+    safe(() => api.getNames(packageId)),
+    wordpress ? safe(() => api.hasWordpress(packageId)) : Promise.resolve({ data: null, error: null }),
+    wordpress ? safe(() => api.getWeb(packageId)) : Promise.resolve({ data: null, error: null }),
+  ]);
+  // Before the domain points here, the site is reachable on 20i's temporary address.
+  const tempHost = primary ? web.data?.info?.temporaryUrls?.[primary] : undefined;
+  const siteHost = tempHost ?? primary;
   if (names.error) {
     return (
       <Notice tone="danger" title="We couldn't load your websites">
@@ -614,19 +631,57 @@ async function WebsitesTab({
         )}
       </Panel>
 
-      <Panel title="After adding a website">
-        <ol className="space-y-2.5 text-sm text-muted-foreground">
-          <li>
-            <span className="font-medium text-foreground">1.</span> Point the domain&apos;s nameservers to ns1–ns4.stackdns.com (or ask us to).
-          </li>
-          <li>
-            <span className="font-medium text-foreground">2.</span> Upload its files in the File manager.
-          </li>
-          <li>
-            <span className="font-medium text-foreground">3.</span> Create email accounts for it under Email accounts.
-          </li>
-        </ol>
-      </Panel>
+      <div className="space-y-6">
+        {wordpress && primary && (
+          <Panel title="WordPress" description={wp.data ? `Installed on ${primary}` : `Install WordPress on ${primary} in one click.`}>
+            {wp.data ? (
+              <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                  New install? Finish setup to choose your site title and admin login. After that, sign in at wp-admin.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a href={`https://${siteHost}/wp-admin/install.php`} target="_blank" rel="noreferrer" className={btn("primary", "sm")}>
+                    Finish WordPress setup <ExternalLink className="size-3.5" />
+                  </a>
+                  <a href={`https://${siteHost}/wp-admin/`} target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
+                    WordPress admin <ExternalLink className="size-3.5" />
+                  </a>
+                </div>
+                {tempHost && (
+                  <p className="text-[12px] text-muted-foreground">
+                    These links use a temporary address until {primary} points to your hosting.
+                  </p>
+                )}
+              </div>
+            ) : wp.error ? (
+              <p className="text-sm text-muted-foreground">We couldn&apos;t check WordPress right now. Please try again in a moment.</p>
+            ) : (
+              <form action={customerInstallWordpressAction} className="space-y-3">
+                <input type="hidden" name="serviceId" value={serviceId} />
+                <label className="flex items-start gap-2 text-sm text-muted-foreground">
+                  <input type="checkbox" name="confirm" value="yes" className="mt-0.5 size-4 accent-plum-600" />
+                  <span>WordPress goes into public_html. Files there with the same names are replaced.</span>
+                </label>
+                <SubmitButton pendingLabel="Installing… (about a minute)">Install WordPress</SubmitButton>
+              </form>
+            )}
+          </Panel>
+        )}
+
+        <Panel title="After adding a website">
+          <ol className="space-y-2.5 text-sm text-muted-foreground">
+            <li>
+              <span className="font-medium text-foreground">1.</span> Point the domain&apos;s nameservers to ns1–ns4.stackdns.com (or ask us to).
+            </li>
+            <li>
+              <span className="font-medium text-foreground">2.</span> Upload its files in the File manager.
+            </li>
+            <li>
+              <span className="font-medium text-foreground">3.</span> Create email accounts for it under Email accounts.
+            </li>
+          </ol>
+        </Panel>
+      </div>
     </div>
   );
 }
@@ -653,9 +708,9 @@ async function FileManager({ serviceId, path }: { serviceId: string; path: strin
 
   if (problem) {
     return (
-      <Notice tone={problem === "locked" ? "info" : "danger"} title={problem === "locked" ? "File manager isn't switched on yet" : "We couldn't open your files"}>
+      <Notice tone={problem === "locked" ? "info" : "danger"} title={problem === "locked" ? "File access is starting up" : "We couldn't open your files"}>
         {problem === "locked"
-          ? "Our team needs to enable file access for your hosting. Contact support and we'll switch it on."
+          ? "We're unlocking file access for your hosting. Refresh this page in a minute. If it keeps showing, contact support."
           : `Please try again in a moment. If it keeps happening, contact support.`}
       </Notice>
     );

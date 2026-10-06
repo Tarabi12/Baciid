@@ -178,6 +178,26 @@ export async function customerRemoveWebsiteAction(formData: FormData): Promise<v
   await finish(o, "web.removeDomain", () => api.removeSiteDomain(o.packageId, domain), `${domain} was removed from this hosting.`);
 }
 
+export async function customerInstallWordpressAction(formData: FormData): Promise<void> {
+  const o = await owned(formData, "websites");
+  const service = await getOwnedService(o.userId, o.serviceId, "HOSTING");
+  const plan = service ? planFor(service) : null;
+  const domain = service?.hostingProduct?.primaryDomain?.toLowerCase();
+  if (!domain || plan?.pool === "vps") redirect(`${o.base}&flash=${encodeURIComponent("WordPress one-click install isn't available on this hosting.")}&ok=0`);
+  if (String(formData.get("confirm") ?? "") !== "yes") {
+    redirect(`${o.base}&flash=${encodeURIComponent("Tick the box to confirm installing WordPress.")}&ok=0`);
+  }
+  await finish(
+    o,
+    "web.installWordpress",
+    async () => {
+      if (await api.hasWordpress(o.packageId)) throw new Error("WordPress is already installed on this hosting.");
+      await api.installWordpress(o.packageId, domain);
+    },
+    "WordPress is installed. Click “Finish WordPress setup” to choose your site name and admin login.",
+  );
+}
+
 /* ------------------------------ File manager ------------------------------ */
 
 const MAX_UPLOAD = 20 * 1024 * 1024;
@@ -191,7 +211,7 @@ async function filesFinish(o: Owned, dir: string, action: string, fn: () => Prom
   try {
     await fn();
   } catch (e) {
-    error = e instanceof ftp.FtpLockedError ? "File access isn't enabled for your hosting yet. Contact support." : e instanceof Error ? e.message : "Something went wrong";
+    error = e instanceof ftp.FtpLockedError ? "File access is still starting up. Please try again in a minute." : e instanceof Error ? e.message : "Something went wrong";
   }
   await db.providerEvent
     .create({ data: { action: `customer.${action}`, target: `package:${o.packageId}`, ok: !error, message: (error ?? success).slice(0, 500), actorId: o.userId } })

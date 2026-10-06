@@ -4,14 +4,16 @@
  *
  * - Credentials come from GET /package/{id}/web and never leave this module.
  * - TLS is fully verified (see ftp-ca.ts for the missing chain certificates).
- * - FTP is IP-locked on 20i: the server's IP must be on the account's FTP
- *   allow-list (Admin → Infrastructure → Overview → "Enable file manager").
+ * - 20i locks FTP by default. Before connecting, the package's FTP user is
+ *   unlocked for a while through the API (see unlockFtp), and re-unlocked once
+ *   if the login is still refused.
  */
 import tls from "tls";
 import path from "path";
 import { Readable, PassThrough } from "stream";
 import { Client, type FileInfo } from "basic-ftp";
 import { LETSENCRYPT_ROOT_YR_CROSS, LETSENCRYPT_YR2 } from "./ftp-ca";
+import { unlockFtp } from "./api";
 
 const BASE_URL = (process.env.TWENTYI_API_BASE_URL || "https://api.20i.com").replace(/\/$/, "");
 
@@ -44,23 +46,49 @@ export function safePath(input: string | null | undefined): string {
   return norm.length > 1 && norm.endsWith("/") ? norm.slice(0, -1) : norm;
 }
 
-async function withFtp<T>(packageId: string, fn: (c: Client) => Promise<T>): Promise<T> {
-  const a = await access(packageId);
+/* Unlock windows: each unlock lasts UNLOCK_MINUTES; renew when less than RENEW_MINUTES remain. */
+const UNLOCK_MINUTES = 120;
+const RENEW_MINUTES = 30;
+const unlockedUntil = new Map<string, number>();
+
+async function ensureUnlocked(packageId: string, force = false): Promise<void> {
+  const until = unlockedUntil.get(packageId) ?? 0;
+  if (!force && until - Date.now() > RENEW_MINUTES * 60_000) return;
+  await unlockFtp(packageId, UNLOCK_MINUTES);
+  unlockedUntil.set(packageId, Date.now() + UNLOCK_MINUTES * 60_000);
+}
+
+async function connect(a: Access): Promise<Client> {
   const client = new Client(30_000);
   try {
-    try {
-      await client.access({
-        host: a.host,
-        user: a.user,
-        password: a.password,
-        secure: true,
-        secureOptions: { servername: a.host, ca: [...tls.rootCertificates, LETSENCRYPT_YR2, LETSENCRYPT_ROOT_YR_CROSS] },
-      });
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "";
-      if (/530|locking|Login failed/i.test(msg)) throw new FtpLockedError("File access is locked for this server.");
-      throw e;
-    }
+    await client.access({
+      host: a.host,
+      user: a.user,
+      password: a.password,
+      secure: true,
+      secureOptions: { servername: a.host, ca: [...tls.rootCertificates, LETSENCRYPT_YR2, LETSENCRYPT_ROOT_YR_CROSS] },
+    });
+    return client;
+  } catch (e) {
+    client.close();
+    const msg = e instanceof Error ? e.message : "";
+    if (/530|locking|Login failed/i.test(msg)) throw new FtpLockedError("File access is locked for this hosting.");
+    throw e;
+  }
+}
+
+async function withFtp<T>(packageId: string, fn: (c: Client) => Promise<T>): Promise<T> {
+  const [a] = await Promise.all([access(packageId), ensureUnlocked(packageId).catch(() => undefined)]);
+  let client: Client;
+  try {
+    client = await connect(a);
+  } catch (e) {
+    if (!(e instanceof FtpLockedError)) throw e;
+    // Our record of the unlock may be stale (e.g. another server process); unlock again and retry once.
+    await ensureUnlocked(packageId, true).catch(() => undefined);
+    client = await connect(a);
+  }
+  try {
     return await fn(client);
   } finally {
     client.close();

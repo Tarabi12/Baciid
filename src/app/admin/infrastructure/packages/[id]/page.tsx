@@ -11,6 +11,7 @@ import {
   deleteDnsAction,
   deleteMailboxAction,
   deletePackageAction,
+  installWordpressAction,
   linkServiceAction,
   setEnabledAction,
   setForceSslAction,
@@ -21,6 +22,7 @@ import { formatDate } from "@/lib/format";
 import { DetailList, Notice, Panel, SummaryStrip, TabNav, Table, THead, TBody, Th, Td, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Flash } from "@/components/admin/flash";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 
 export const metadata: Metadata = { title: "Hosting package" };
@@ -373,7 +375,14 @@ async function Email({ id }: { id: string }) {
 /* -------------------------------- Settings -------------------------------- */
 
 async function Settings({ id, name, enabled, typeRef }: { id: string; name: string; enabled: boolean; typeRef: number }) {
-  const [php, forceSsl, types] = await Promise.all([safe(() => api.getPhpVersion(id)), safe(() => api.getForceSsl(id)), safe(api.listPackageTypes)]);
+  const [php, forceSsl, types, wp, web] = await Promise.all([
+    safe(() => api.getPhpVersion(id)),
+    safe(() => api.getForceSsl(id)),
+    safe(api.listPackageTypes),
+    safe(() => api.hasWordpress(id)),
+    safe(() => api.getWeb(id)),
+  ]);
+  const tempUrl = web.data?.info?.temporaryUrls?.[name];
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -397,6 +406,27 @@ async function Settings({ id, name, enabled, typeRef }: { id: string; name: stri
           <input type="hidden" name="value" value={forceSsl.data ? "0" : "1"} />
           <button className={btn(forceSsl.data ? "secondary" : "primary")}>{forceSsl.data ? "Stop forcing HTTPS" : "Force HTTPS"}</button>
         </form>
+      </Panel>
+
+      <Panel title="WordPress" description={wp.data ? "Installed on this package." : "One-click install into the main site's web root."}>
+        {wp.data ? (
+          <div className="flex flex-wrap gap-2">
+            <a href={`https://${name}/wp-admin/`} target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
+              wp-admin <ExternalLink className="size-3.5" />
+            </a>
+            {tempUrl && (
+              <a href={`https://${tempUrl}/wp-admin/install.php`} target="_blank" rel="noreferrer" className={btn("ghost", "sm")}>
+                Setup via temporary URL <ExternalLink className="size-3.5" />
+              </a>
+            )}
+          </div>
+        ) : (
+          <form action={installWordpressAction}>
+            <input type="hidden" name="packageId" value={id} />
+            <input type="hidden" name="domain" value={name} />
+            <SubmitButton pendingLabel="Installing…">Install WordPress</SubmitButton>
+          </form>
+        )}
       </Panel>
 
       <Panel title="Package type" description="Moves the package to another plan on 20i.">
