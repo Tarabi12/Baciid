@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Globe, Layers, LayoutTemplate, Server } from "lucide-react";
 import { auth } from "@/auth";
-import { getAccount, listServices, serviceHref, servicePrice, serviceTitle, type ServiceRow } from "@/lib/portal/data";
+import { getAccount, listServices, serviceHref, servicePrice, serviceTitle, type ServiceRow, displayStatus } from "@/lib/portal/data";
 import { formatDate, money } from "@/lib/format";
 import { PageHeader, Panel, TabNav, Table, THead, TBody, Th, Td, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -109,7 +109,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
                       <span className="block truncate text-[12px] text-muted-foreground">{t.detail}</span>
                     </Td>
                     <Td>
-                      <StatusBadge status={s.status} />
+                      <StatusBadge {...displayStatus(s)} />
                       {s.cancelAtPeriodEnd && (
                         <span className="mt-0.5 block text-[12px] text-muted-foreground">Cancels {formatDate(s.renewsAt)}</span>
                       )}

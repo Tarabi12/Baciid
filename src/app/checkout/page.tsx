@@ -58,7 +58,10 @@ export default async function CheckoutPage({
           <ul className="mt-4 space-y-2 text-sm">
             {items.map((i) => (
               <li key={i.id} className="flex justify-between gap-3">
-                <span className="text-muted-foreground">{i.label}</span>
+                <span className="text-muted-foreground">
+                  {i.label}
+                  {i.domain && <span className="block font-mono text-xs text-foreground/80">{i.domain}</span>}
+                </span>
                 <span className="font-medium text-foreground">{money(i.priceCents * i.qty)}</span>
               </li>
             ))}

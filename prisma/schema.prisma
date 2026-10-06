@@ -264,6 +264,8 @@ model OrderItem {
   description  String
   // For DOMAIN: the domain name. For HOSTING: the package slug.
   reference    String?
+  // For hosting: the website's domain chosen at checkout (provisioned on 20i).
+  domain       String?
   billingCycle BillingCycle  @default(YEARLY)
   quantity     Int           @default(1)
   unitPrice    Int           @default(0)

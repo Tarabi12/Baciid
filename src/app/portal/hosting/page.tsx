@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Server } from "lucide-react";
 import { auth } from "@/auth";
-import { getAccount, listServices, planFor, planResources, servicePrice, serviceTitle } from "@/lib/portal/data";
+import { getAccount, listServices, planFor, planResources, servicePrice, serviceTitle, displayStatus } from "@/lib/portal/data";
 import { formatDate, money, relativeDays } from "@/lib/format";
 import { PageHeader, Panel, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -51,7 +51,7 @@ export default async function HostingListPage() {
                       <Link href={`/portal/hosting/${s.id}`} className="truncate text-[15px] font-semibold text-foreground hover:text-plum-700">
                         {t.name}
                       </Link>
-                      <StatusBadge status={s.status} />
+                      <StatusBadge {...displayStatus(s)} />
                     </div>
                     <p className="mt-0.5 text-[13px] text-muted-foreground">{t.detail}</p>
                   </div>

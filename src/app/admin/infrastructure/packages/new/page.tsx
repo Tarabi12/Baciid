@@ -22,7 +22,7 @@ export default async function NewPackagePage({ searchParams }: { searchParams: P
   const service = sp.service ? queue.find((s) => s.id === sp.service) ?? null : null;
 
   // Suggest a domain: the service's own, else a domain the same customer bought.
-  let suggestedDomain = service?.hostingProduct?.primaryDomain ?? "";
+  let suggestedDomain = service?.orderItem?.domain ?? service?.hostingProduct?.primaryDomain ?? "";
   if (service && !suggestedDomain) {
     const d = await db.customerService.findFirst({
       where: { accountId: service.account.id, type: "DOMAIN" },

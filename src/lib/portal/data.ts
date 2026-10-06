@@ -118,6 +118,17 @@ export function siteInfo(s: ServiceRow) {
   };
 }
 
+/**
+ * Status to show the customer. Paid hosting that isn't on the server yet reads
+ * "Setting up" rather than "Active", so nobody thinks it's live before it is.
+ */
+export function displayStatus(s: Pick<ServiceRow, "type" | "status" | "hostingProduct">): { status: string; label?: string } {
+  if (s.type === "HOSTING" && s.status === "ACTIVE" && !s.hostingProduct?.providerReference) {
+    return { status: "provisioning", label: "Setting up" };
+  }
+  return { status: s.status };
+}
+
 export function servicePrice(s: ServiceRow): { minor: number; currency: string } {
   const currency = s.orderItem?.order.currency ?? "USD";
   if (s.orderItem?.unitPrice) return { minor: s.orderItem.unitPrice, currency };

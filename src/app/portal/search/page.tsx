@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { auth } from "@/auth";
-import { getAccount, searchAccount, serviceHref, serviceTitle, invoiceState } from "@/lib/portal/data";
+import { getAccount, searchAccount, serviceHref, serviceTitle, invoiceState, displayStatus } from "@/lib/portal/data";
 import { money } from "@/lib/format";
 import { PageHeader, Panel, RowLink, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -41,7 +41,7 @@ export default async function PortalSearchPage({ searchParams }: { searchParams:
               <div className="divide-y divide-border">
                 {results.services.map((s) => {
                   const t = serviceTitle(s);
-                  return <RowLink key={s.id} href={serviceHref(s)} title={t.name} meta={t.detail} trailing={<StatusBadge status={s.status} />} />;
+                  return <RowLink key={s.id} href={serviceHref(s)} title={t.name} meta={t.detail} trailing={<StatusBadge {...displayStatus(s)} />} />;
                 })}
               </div>
             </Panel>

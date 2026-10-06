@@ -21,7 +21,7 @@ export async function autoProvisionOrder(orderId: string, actorId: string | null
       orderItem: { orderId },
       OR: [{ hostingProduct: null }, { hostingProduct: { providerReference: null } }],
     },
-    select: { id: true, label: true, accountId: true, orderItem: { select: { reference: true } } },
+    select: { id: true, label: true, accountId: true, orderItem: { select: { reference: true, domain: true } } },
   });
   if (services.length === 0) return [];
 
@@ -35,7 +35,8 @@ export async function autoProvisionOrder(orderId: string, actorId: string | null
   for (const svc of services) {
     const plan = svc.orderItem?.reference ?? "";
     const type = planMap[plan];
-    let domain = domainsInOrder.shift() ?? null;
+    // The domain chosen at checkout wins; otherwise a domain bought in the same order.
+    let domain = svc.orderItem?.domain?.toLowerCase() ?? domainsInOrder.shift() ?? null;
     if (!domain) {
       const owned = await db.customerService.findFirst({
         where: { accountId: svc.accountId, type: "DOMAIN", status: "ACTIVE" },

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle2, ChevronRight, CreditCard, Globe, LifeBuoy, RefreshCw, Server } from "lucide-react";
 import { auth } from "@/auth";
-import { getAccount, getOverview, invoiceState, serviceHref, servicePrice, serviceTitle, domainName, type ActivityItem } from "@/lib/portal/data";
+import { getAccount, getOverview, invoiceState, serviceHref, servicePrice, serviceTitle, domainName, type ActivityItem, displayStatus } from "@/lib/portal/data";
 import { money, formatDate, relativeDays, daysUntil, timeAgo } from "@/lib/format";
 import { PageHeader, Panel, SummaryStrip, Notice, Table, THead, TBody, Th, Td, RowLink, btn } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
@@ -221,7 +221,7 @@ export default async function PortalOverview() {
                           <span className="block truncate text-[12px] text-muted-foreground">{t.detail}</span>
                         </Link>
                       </Td>
-                      <Td><StatusBadge status={s.status} /></Td>
+                      <Td><StatusBadge {...displayStatus(s)} /></Td>
                       <Td className="hidden whitespace-nowrap text-muted-foreground sm:table-cell">{formatDate(s.renewsAt)}</Td>
                       <Td className="hidden whitespace-nowrap text-right tabular-nums text-foreground md:table-cell">
                         {money(p.minor, p.currency)}

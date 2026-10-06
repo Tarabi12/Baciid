@@ -14,7 +14,11 @@ export type CartItem = {
   /** Price in minor units (cents). */
   priceCents: number;
   qty: number;
+  /** Hosting only: the domain the website will use. */
+  domain?: string;
 };
+
+export const DOMAIN_RE = /^(?=.{3,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/;
 
 const COOKIE = "baciid_cart";
 

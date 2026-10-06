@@ -58,6 +58,22 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                     <p className="mt-0.5 text-xs capitalize text-muted-foreground">
                       {item.kind.toLowerCase()} · billed {item.billingCycle.toLowerCase()}
                     </p>
+                    {item.kind === "HOSTING" &&
+                      (item.domain ? (
+                        <p className="mt-1.5 text-sm text-muted-foreground">
+                          For <span className="font-mono text-foreground">{item.domain}</span> ·{" "}
+                          <Link href={`/cart/domain?item=${item.id}`} className="font-medium text-plum-700 hover:underline">
+                            Change
+                          </Link>
+                        </p>
+                      ) : (
+                        <Link
+                          href={`/cart/domain?item=${item.id}`}
+                          className="mt-1.5 inline-flex items-center rounded-md bg-amber-500/12 px-2.5 py-1 text-sm font-medium text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+                        >
+                          Choose a domain for this hosting
+                        </Link>
+                      ))}
                   </div>
                   <div className="flex items-center gap-4">
                     <span className="font-semibold text-foreground">{money(item.priceCents * item.qty)}</span>

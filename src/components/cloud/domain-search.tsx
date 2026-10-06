@@ -16,7 +16,9 @@ const statusMeta: Record<
   premium: { label: "Premium", icon: Star, className: "text-amber-600 bg-amber-500/12" },
 };
 
-function DomainRow({ result }: { result: DomainResult }) {
+type RowOptions = { forItem?: string; actionLabel?: string };
+
+function DomainRow({ result, forItem, actionLabel = "Add to cart" }: { result: DomainResult } & RowOptions) {
   const meta = statusMeta[result.status];
   const Ico = meta.icon;
   return (
@@ -45,8 +47,9 @@ function DomainRow({ result }: { result: DomainResult }) {
           <form action={addDomainToCartAction}>
             <input type="hidden" name="domain" value={result.domain} />
             <input type="hidden" name="tld" value={result.tld} />
+            {forItem && <input type="hidden" name="forItem" value={forItem} />}
             <Button type="submit" size="sm" variant={result.status === "premium" ? "outline" : "primary"}>
-              Add to cart
+              {actionLabel}
             </Button>
           </form>
         )}
@@ -55,7 +58,7 @@ function DomainRow({ result }: { result: DomainResult }) {
   );
 }
 
-export function DomainSearch({ compact = false }: { compact?: boolean }) {
+export function DomainSearch({ compact = false, forItem, actionLabel }: { compact?: boolean } & RowOptions) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<DomainSearchResult | null>(null);
@@ -129,14 +132,14 @@ export function DomainSearch({ compact = false }: { compact?: boolean }) {
 
       {data && (
         <div className="mt-6 space-y-3">
-          {data.exact && <DomainRow result={data.exact} />}
+          {data.exact && <DomainRow result={data.exact} forItem={forItem} actionLabel={actionLabel} />}
           {data.suggestions.length > 0 && (
             <>
               <p className="pt-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Other options
               </p>
               {data.suggestions.map((r) => (
-                <DomainRow key={r.domain} result={r} />
+                <DomainRow key={r.domain} result={r} forItem={forItem} actionLabel={actionLabel} />
               ))}
             </>
           )}

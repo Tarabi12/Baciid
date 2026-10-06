@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { getCart, writeCart, cartTotalCents, repriceCart, type CartItem } from "@/lib/cart/cart";
+import { getCart, writeCart, cartTotalCents, repriceCart, DOMAIN_RE, type CartItem } from "@/lib/cart/cart";
 import { searchDomains } from "@/lib/services/domains";
 import { hostingPackages, vpsPackages, wordpressPackages, domainYearlyPrice } from "@/lib/content/hosting";
 import { getPaymentMethod } from "@/lib/content/payments";
@@ -32,15 +32,39 @@ export async function addHostingToCartAction(formData: FormData): Promise<void> 
   if (!plan) redirect("/cloud/hosting");
 
   const items = await getCart();
+  const id = randomUUID();
+  // If a new domain is already in the cart and not yet used by other hosting, use it.
+  const freeDomain = items.find((d) => d.kind === "DOMAIN" && !items.some((h) => h.kind === "HOSTING" && h.domain === d.ref))?.ref;
   items.push({
-    id: randomUUID(),
+    id,
     kind: "HOSTING",
     ref: plan.id,
     label: `${plan.name} ${POOL_LABEL[pool] ?? "Hosting"}`,
     billingCycle: "YEARLY",
     priceCents: plan.priceYearly * 100,
     qty: 1,
+    ...(freeDomain ? { domain: freeDomain } : {}),
   });
+  await writeCart(items);
+  // Every hosting plan needs a domain: ask for it straight away.
+  redirect(freeDomain ? "/cart" : `/cart/domain?item=${id}`);
+}
+
+/** Use a domain the customer already owns for a hosting line in the cart. */
+export async function setHostingDomainAction(formData: FormData): Promise<void> {
+  const itemId = String(formData.get("item") ?? "");
+  const domain = String(formData.get("domain") ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, "")
+    .replace(/^www\./, "")
+    .replace(/\/.*$/, "");
+  if (!DOMAIN_RE.test(domain)) redirect(`/cart/domain?item=${itemId}&error=invalid`);
+
+  const items = await getCart();
+  const line = items.find((i) => i.id === itemId && i.kind === "HOSTING");
+  if (!line) redirect("/cart");
+  line.domain = domain;
   await writeCart(items);
   redirect("/cart");
 }
@@ -76,8 +100,14 @@ export async function addDomainToCartAction(formData: FormData): Promise<void> {
   const priceCents = Math.round(domainYearlyPrice(tld) * 100);
 
   const items = await getCart();
+  // Attach to the hosting line this domain was chosen for (or the first one still without a domain).
+  const forItem = String(formData.get("forItem") ?? "");
+  const hosting = items.find((i) => i.kind === "HOSTING" && (forItem ? i.id === forItem : !i.domain));
+  if (hosting) hosting.domain = domain;
   // Avoid duplicates of the same domain.
-  if (!items.some((i) => i.kind === "DOMAIN" && i.ref === domain)) {
+  if (items.some((i) => i.kind === "DOMAIN" && i.ref === domain)) {
+    await writeCart(items);
+  } else {
     items.push({
       id: randomUUID(),
       kind: "DOMAIN",
@@ -121,6 +151,8 @@ export async function placeOrderAction(formData: FormData): Promise<void> {
   // with the registrar so we never sell a name that was registered meanwhile.
   const items = repriceCart(await getCart());
   if (items.length === 0) redirect("/cart");
+  const missing = items.find((i) => i.kind === "HOSTING" && !i.domain);
+  if (missing) redirect(`/cart/domain?item=${missing.id}`);
   for (const item of items.filter((i) => i.kind === "DOMAIN")) {
     const status = await domainAvailability(item.ref);
     if (status !== "available") {
@@ -150,6 +182,7 @@ export async function placeOrderAction(formData: FormData): Promise<void> {
           type: i.kind,
           description: i.label,
           reference: i.ref,
+          domain: i.kind === "HOSTING" ? (i.domain ?? null) : null,
           billingCycle: i.billingCycle,
           quantity: i.qty,
           unitPrice: i.priceCents,

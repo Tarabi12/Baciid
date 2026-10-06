@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ChevronLeft, ExternalLink } from "lucide-react";
 import { auth } from "@/auth";
-import { getOwnedService, planFor, planResources, servicePrice, serviceTitle } from "@/lib/portal/data";
+import { getOwnedService, planFor, planResources, servicePrice, serviceTitle, displayStatus } from "@/lib/portal/data";
 import { renewServiceAction, requestPlanChangeAction, toggleAutoRenewAction, toggleCancelAction } from "@/lib/portal/service-actions";
 import { hostingPackages, vpsPackages, wordpressPackages } from "@/lib/content/hosting";
 import { formatDate, money, relativeDays } from "@/lib/format";
@@ -61,7 +61,7 @@ export default async function HostingDetailPage({
         <div className="min-w-0">
           <h1 className="truncate text-[22px] font-semibold tracking-tight text-foreground">{t.name}</h1>
           <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-            <StatusBadge status={service.status} />
+            <StatusBadge {...displayStatus(service)} />
             <span>{t.detail}</span>
             {service.cancelAtPeriodEnd && <span className="text-amber-700 dark:text-amber-400">Cancels {formatDate(service.renewsAt)}</span>}
           </div>

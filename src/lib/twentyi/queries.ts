@@ -5,7 +5,7 @@ const customerSelect = {
   label: true,
   status: true,
   createdAt: true,
-  orderItem: { select: { reference: true } },
+  orderItem: { select: { reference: true, domain: true } },
   hostingProduct: { select: { primaryDomain: true, providerReference: true } },
   account: { select: { id: true, company: { select: { name: true } }, user: { select: { name: true, email: true } } } },
 } as const;
