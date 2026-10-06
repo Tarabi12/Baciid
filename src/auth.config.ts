@@ -9,10 +9,24 @@ import type { NextAuthConfig } from "next-auth";
  * Access rules (who may open /portal and /admin) live in src/middleware.ts.
  */
 
-// Share the session across baciid.com, account.baciid.com and manage.baciid.com
-// when AUTH_COOKIE_DOMAIN is set (e.g. ".baciid.com"). The custom cookie name
-// also retires host-only cookies issued before subdomains existed.
-const cookieDomain = process.env.AUTH_COOKIE_DOMAIN?.trim();
+// Share the session across baciid.com, account.baciid.com and manage.baciid.com.
+// Derived from NEXT_PUBLIC_PORTAL_URL (https://account.baciid.com -> ".baciid.com")
+// because NEXT_PUBLIC_* values are baked in at build time for BOTH the server and
+// the edge middleware. A runtime-only variable can be missing in the middleware
+// sandbox; the two would then read different cookies and redirect forever.
+// The custom cookie name also retires host-only cookies from before subdomains.
+function sharedCookieDomain(): string | undefined {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_PORTAL_URL ?? "");
+    const labels = url.hostname.split(".");
+    if (url.protocol !== "https:" || labels.length < 3) return undefined;
+    return "." + labels.slice(1).join(".");
+  } catch {
+    return undefined;
+  }
+}
+
+const cookieDomain = sharedCookieDomain();
 
 export const authConfig = {
   // Required when self-hosting behind a reverse proxy (Nginx): trust the
