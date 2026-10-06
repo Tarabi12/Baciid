@@ -5,14 +5,15 @@ import { ArrowLeft, Globe, Link2 } from "lucide-react";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { getCart } from "@/lib/cart/cart";
-import { setHostingDomainAction } from "@/lib/cart/actions";
+import { addDomainToCartAction, setHostingDomainAction } from "@/lib/cart/actions";
+import { domainYearlyPrice } from "@/lib/content/hosting";
 import { DomainSearch } from "@/components/cloud/domain-search";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Choose a domain" };
 
-export default async function HostingDomainPage({ searchParams }: { searchParams: Promise<{ item?: string; error?: string }> }) {
-  const { item, error } = await searchParams;
+export default async function HostingDomainPage({ searchParams }: { searchParams: Promise<{ item?: string; error?: string; domain?: string }> }) {
+  const { item, error, domain: wanted } = await searchParams;
   const items = await getCart();
   const line = items.find((i) => i.id === item && i.kind === "HOSTING");
   if (!line) redirect("/cart");
@@ -50,6 +51,23 @@ export default async function HostingDomainPage({ searchParams }: { searchParams
         <p role="alert" className="mt-6 rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           That doesn&apos;t look like a domain. Enter it like <span className="font-mono">yourbusiness.so</span>.
         </p>
+      )}
+
+      {error === "unregistered" && wanted && (
+        <div role="alert" className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-4 text-sm text-amber-800 dark:text-amber-200">
+          <p>
+            <span className="font-mono font-medium">{wanted}</span> isn&apos;t registered yet, so nobody owns it and it can&apos;t show a website.
+            Register it with your hosting and we&apos;ll set both up together.
+          </p>
+          <form action={addDomainToCartAction} className="mt-3">
+            <input type="hidden" name="domain" value={wanted} />
+            <input type="hidden" name="tld" value={wanted.slice(wanted.indexOf("."))} />
+            <input type="hidden" name="forItem" value={line.id} />
+            <Button type="submit" size="sm">
+              Register {wanted} · ${domainYearlyPrice(wanted.slice(wanted.indexOf("."))).toFixed(2)}/yr
+            </Button>
+          </form>
+        </div>
       )}
 
       {picks.length > 0 && (

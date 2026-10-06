@@ -336,3 +336,9 @@ export async function hasWordpress(id: string | number): Promise<boolean> {
   const dbs = await get<{ name?: string }[]>(`${pkg(id)}/web/mysqlDatabases`);
   return (Array.isArray(dbs) ? dbs : []).some((d) => /^wordpress-/i.test(d.name ?? ""));
 }
+
+/** 20i's registrar view of one domain (VERIFIED): "register" means nobody owns it yet. */
+export async function domainCan(domain: string): Promise<string | null> {
+  const r = await get<{ name?: string; can?: string }[]>(`/domain-search/${encodeURIComponent(domain)}`);
+  return (Array.isArray(r) ? r : []).find((x) => x.name?.toLowerCase() === domain.toLowerCase())?.can ?? null;
+}

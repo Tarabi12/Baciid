@@ -13,6 +13,9 @@ import * as api from "@/lib/twentyi/api";
 import { safe } from "@/lib/twentyi/safe";
 import * as ftp from "@/lib/twentyi/ftp";
 import { db } from "@/lib/db";
+import { domainStatus, HOSTING_NAMESERVERS } from "@/lib/twentyi/domain-status";
+import { addDomainToCartAction } from "@/lib/cart/actions";
+import { domainYearlyPrice } from "@/lib/content/hosting";
 import { SubmitButton } from "@/components/admin/submit-button";
 import {
   customerAddDnsAction,
@@ -131,6 +134,7 @@ export default async function HostingDetailPage({
       {tab === "dns" && packageId && <DnsTab serviceId={service.id} packageId={packageId} />}
       {tab === "settings" && packageId && <SettingsTab serviceId={service.id} packageId={packageId} />}
 
+      {(tab === "overview" || tab === "websites") && manageable && domain && <DomainNotice domain={domain} />}
       {tab === "overview" && manageable && packageId && <UsageStrip packageId={packageId} />}
 
       {tab === "overview" && (
@@ -277,6 +281,45 @@ export default async function HostingDetailPage({
 
 const field =
   "h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-plum-600 focus:ring-2 focus:ring-plum-600/15";
+
+/** Warn when the hosting's domain can't show the website yet (not registered, or pointed elsewhere). */
+async function DomainNotice({ domain }: { domain: string }) {
+  const status = await domainStatus(domain);
+  if (status.state === "unregistered") {
+    const tld = domain.slice(domain.indexOf("."));
+    return (
+      <div className="mb-6">
+        <Notice
+          tone="warning"
+          title={`${domain} isn't registered yet`}
+          action={
+            <form action={addDomainToCartAction}>
+              <input type="hidden" name="domain" value={domain} />
+              <input type="hidden" name="tld" value={tld} />
+              <button className={btn("primary", "sm")}>Register · ${domainYearlyPrice(tld).toFixed(2)}/yr</button>
+            </form>
+          }
+        >
+          Your hosting is ready, but nobody owns this domain yet, so visitors can&apos;t reach your website. Register it and it goes live
+          automatically. Until then, use the temporary address under Websites.
+        </Notice>
+      </div>
+    );
+  }
+  if (status.state === "elsewhere") {
+    return (
+      <div className="mb-6">
+        <Notice tone="info" title={`Point ${domain} to your hosting`}>
+          <span className="block">
+            It uses other nameservers ({status.nameservers.join(", ")}). Where you bought the domain, change its nameservers to{" "}
+            <span className="font-mono text-foreground">{HOSTING_NAMESERVERS.join(", ")}</span>. It can take up to 24 hours to go live.
+          </span>
+        </Notice>
+      </div>
+    );
+  }
+  return null;
+}
 
 function mb(n?: number | null) {
   if (n == null) return "0 MB";

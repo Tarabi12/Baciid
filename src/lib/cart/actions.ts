@@ -64,6 +64,12 @@ export async function setHostingDomainAction(formData: FormData): Promise<void> 
   const items = await getCart();
   const line = items.find((i) => i.id === itemId && i.kind === "HOSTING");
   if (!line) redirect("/cart");
+  // "I already own it" must be true: a domain nobody has registered would never go live.
+  // Domains being bought in this cart are fine.
+  const inCart = items.some((i) => i.kind === "DOMAIN" && i.ref === domain);
+  if (!inCart && (await domainAvailability(domain)) === "available") {
+    redirect(`/cart/domain?item=${itemId}&error=unregistered&domain=${encodeURIComponent(domain)}`);
+  }
   line.domain = domain;
   await writeCart(items);
   redirect("/cart");

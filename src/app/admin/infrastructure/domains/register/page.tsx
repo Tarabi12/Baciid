@@ -40,7 +40,7 @@ function registryPhone(raw?: string | null): string {
 const field =
   "mt-1.5 h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-plum-600 focus:ring-2 focus:ring-plum-600/15";
 
-export default async function RegisterDomainPage({ searchParams }: { searchParams: Promise<{ service?: string; flash?: string; ok?: string }> }) {
+export default async function RegisterDomainPage({ searchParams }: { searchParams: Promise<{ service?: string; domain?: string; flash?: string; ok?: string }> }) {
   const sp = await searchParams;
   const service = sp.service
     ? await db.customerService.findFirst({
@@ -54,7 +54,7 @@ export default async function RegisterDomainPage({ searchParams }: { searchParam
     : null;
   const [balance, periods] = await Promise.all([safe(getBalance), safe(getDomainPeriods)]);
 
-  const domain = service?.label.replace(/\s*\(domain\)\s*$/i, "").toLowerCase() ?? "";
+  const domain = service?.label.replace(/\s*\(domain\)\s*$/i, "").toLowerCase() ?? sp.domain?.toLowerCase() ?? "";
   const tld = domain.slice(domain.indexOf("."));
   const years = periods.data?.[tld] ?? [1, 2, 3, 4, 5];
   const country = service?.account.company?.country?.toLowerCase().trim() ?? "somalia";

@@ -23,6 +23,7 @@ import { DetailList, Notice, Panel, SummaryStrip, TabNav, Table, THead, TBody, T
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Flash } from "@/components/admin/flash";
 import { SubmitButton } from "@/components/admin/submit-button";
+import { domainStatus, HOSTING_NAMESERVERS } from "@/lib/twentyi/domain-status";
 
 
 export const metadata: Metadata = { title: "Hosting package" };
@@ -128,12 +129,35 @@ export default async function PackagePage({
 /* -------------------------------- Overview -------------------------------- */
 
 async function Overview({ id, names, web }: { id: string; names: string[]; web: api.WebInfo | null }) {
-  const [usage, linked, queue] = await Promise.all([safe(() => api.getUsage(id)), linkedServices(), provisioningQueue()]);
+  const [usage, linked, queue, dom] = await Promise.all([
+    safe(() => api.getUsage(id)),
+    linkedServices(),
+    provisioningQueue(),
+    names[0] ? domainStatus(names[0]) : Promise.resolve(null),
+  ]);
   const svc = linked.get(id);
   const u = usage.data;
 
   return (
     <div className="space-y-6">
+      {dom?.state === "unregistered" && (
+        <Notice
+          tone="warning"
+          title={`${names[0]} isn't registered`}
+          action={
+            <Link href={`/admin/infrastructure/domains/register?domain=${encodeURIComponent(names[0])}`} className={btn("primary", "sm")}>
+              Register domain
+            </Link>
+          }
+        >
+          The package exists, but nobody owns this domain, so the site isn&apos;t reachable. Registering it at 20i points it here automatically.
+        </Notice>
+      )}
+      {dom?.state === "elsewhere" && (
+        <Notice tone="info" title={`${names[0]} doesn't point here yet`}>
+          Nameservers are {dom.nameservers.join(", ")}. Set them to {HOSTING_NAMESERVERS.join(", ")} at the domain&apos;s registrar.
+        </Notice>
+      )}
       <SummaryStrip
         items={[
           { label: "Disk used", value: mb(u?.DiskMb) },
