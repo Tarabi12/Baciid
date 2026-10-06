@@ -109,7 +109,14 @@ export async function createPackageAction(formData: FormData): Promise<void> {
     newId = await api.createPackage({ type, domain, extraDomains: extra });
     if (serviceId) await linkService(serviceId, newId, domain);
   } catch (e) {
-    const msg = e instanceof Error ? e.message : "Unknown error";
+    let msg = e instanceof Error ? e.message : "Unknown error";
+    // 409 from addWeb: the domain already has a package on 20i.
+    if (e instanceof api.TwentyIError && e.status === 409) {
+      const existing = (await api.listPackages().catch(() => [])).find((p) => p.names.map((n) => n.toLowerCase()).includes(domain));
+      msg = existing
+        ? `${domain} already has a hosting package on 20i (#${existing.id}). Open it from Packages instead of creating another.`
+        : `20i says ${domain} is already in use on the platform (409 Conflict).`;
+    }
     await log(user.id, "package.create", `domain:${domain}`, false, msg);
     back(formPath, false, msg);
   }

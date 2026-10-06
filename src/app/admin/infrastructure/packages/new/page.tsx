@@ -9,6 +9,7 @@ import { getPlanMap } from "@/lib/twentyi/plan-map";
 import { createPackageAction } from "@/lib/admin/infrastructure";
 import { Notice, Panel, btn } from "@/components/dashboard/kit";
 import { Flash } from "@/components/admin/flash";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 export const metadata: Metadata = { title: "Create hosting package" };
 export const dynamic = "force-dynamic";
@@ -98,9 +99,7 @@ export default async function NewPackagePage({ searchParams }: { searchParams: P
         </Panel>
 
         <div className="flex items-center gap-3">
-          <button type="submit" className={btn("primary")}>
-            Create package
-          </button>
+          <SubmitButton pendingLabel="Creating on 20i…">Create package</SubmitButton>
           <Link href="/admin/infrastructure/packages" className={btn("ghost")}>
             Cancel
           </Link>

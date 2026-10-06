@@ -7,6 +7,7 @@ import { safe } from "@/lib/twentyi/safe";
 import { registerDomainAction } from "@/lib/admin/infrastructure";
 import { Notice, Panel, btn } from "@/components/dashboard/kit";
 import { Flash } from "@/components/admin/flash";
+import { SubmitButton } from "@/components/admin/submit-button";
 
 export const metadata: Metadata = { title: "Register domain" };
 export const dynamic = "force-dynamic";
@@ -146,7 +147,7 @@ export default async function RegisterDomainPage({ searchParams }: { searchParam
         </Panel>
 
         <div className="flex items-center gap-3">
-          <button className={btn("primary")}>Register domain</button>
+          <SubmitButton pendingLabel="Registering…">Register domain</SubmitButton>
           <Link href="/admin/infrastructure/domains" className={btn("ghost")}>
             Cancel
           </Link>
