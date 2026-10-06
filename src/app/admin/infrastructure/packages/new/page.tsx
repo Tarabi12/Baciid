@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { listPackageTypes } from "@/lib/twentyi/api";
 import { safe } from "@/lib/twentyi/safe";
 import { customerName, provisioningQueue } from "@/lib/twentyi/queries";
+import { getPlanMap } from "@/lib/twentyi/plan-map";
 import { createPackageAction } from "@/lib/admin/infrastructure";
 import { Notice, Panel, btn } from "@/components/dashboard/kit";
 import { Flash } from "@/components/admin/flash";
@@ -17,7 +18,7 @@ const field =
 
 export default async function NewPackagePage({ searchParams }: { searchParams: Promise<{ service?: string; flash?: string; ok?: string }> }) {
   const sp = await searchParams;
-  const [types, queue] = await Promise.all([safe(listPackageTypes), provisioningQueue()]);
+  const [types, queue, planMap] = await Promise.all([safe(listPackageTypes), provisioningQueue(), getPlanMap()]);
   const service = sp.service ? queue.find((s) => s.id === sp.service) ?? null : null;
 
   // Suggest a domain: the service's own, else a domain the same customer bought.
@@ -33,7 +34,12 @@ export default async function NewPackagePage({ searchParams }: { searchParams: P
 
   const webTypes = (types.data ?? []).filter((t) => t.platform !== "virtual");
   const wantsWp = service ? /wordpress/i.test(service.label) : false;
-  const defaultType = webTypes.find((t) => (wantsWp ? t.platform === "wordpress" : t.platform === "linux"))?.id ?? webTypes[0]?.id;
+  // Prefer the type mapped to the customer's plan (Plan mapping tab), then a platform match.
+  const mappedType = service?.orderItem?.reference ? planMap[service.orderItem.reference] : undefined;
+  const defaultType =
+    (mappedType && webTypes.some((t) => t.id === mappedType) ? mappedType : undefined) ??
+    webTypes.find((t) => (wantsWp ? t.platform === "wordpress" : t.platform === "linux"))?.id ??
+    webTypes[0]?.id;
 
   return (
     <div className="max-w-3xl">

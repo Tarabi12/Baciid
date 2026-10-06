@@ -4,8 +4,12 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
+import { ArticleCover } from "@/components/resources/article-cover";
+import { NewsletterForm } from "@/components/layout/newsletter-form";
 import { articles } from "@/lib/content/resources";
+import { formatArticleDate, getAllArticles } from "@/lib/content/articles-source";
 import { db } from "@/lib/db";
+import { site } from "@/lib/site";
 
 // Static articles are prerendered; database-backed posts render on demand.
 export const dynamicParams = true;
@@ -34,80 +38,116 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return { title: article.title, description: article.excerpt };
 }
 
-function formatDate(d: Date) {
-  return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-}
-
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const post = await getDbPost(slug);
+  const [post, all] = await Promise.all([getDbPost(slug), getAllArticles()]);
+  const meta = all.find((a) => a.slug === slug);
+  if (!post && !meta) notFound();
 
-  if (post) {
-    const paragraphs = post.body?.split(/\n{2,}/).filter(Boolean) ?? [];
-    return (
-      <article className="py-16 sm:py-20">
-        <Container className="max-w-3xl">
-          <Link href="/resources" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
-            <Icon name="arrow" className="size-4 rotate-180" /> Back to Resources
-          </Link>
-          {post.category && (
-            <span className="mt-8 inline-flex rounded-full bg-plum-600/10 px-3 py-1 text-xs font-medium text-plum-700">
-              {post.category}
-            </span>
-          )}
-          <h1 className="mt-4 text-balance text-3xl font-semibold leading-tight sm:text-4xl">{post.title}</h1>
-          <div className="mt-4 text-sm text-muted-foreground">{formatDate(post.publishedAt ?? post.createdAt)}</div>
-          <div className="mt-10 space-y-5 text-lg leading-relaxed text-muted-foreground">
-            {post.excerpt && <p className="text-pretty font-medium text-foreground">{post.excerpt}</p>}
-            {paragraphs.map((p, i) => (
-              <p key={i} className="whitespace-pre-wrap">{p}</p>
-            ))}
-          </div>
-          <div className="mt-12 border-t border-border pt-8">
-            <Button href="/contact" withArrow>Talk to Us about your project</Button>
-          </div>
-        </Container>
-      </article>
-    );
-  }
-
-  const article = articles.find((a) => a.slug === slug);
-  if (!article) notFound();
-
-  const date = new Date(article.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+  const title = post?.title ?? meta!.title;
+  const category = post?.category || meta?.category || "Articles";
+  const excerpt = post?.excerpt ?? meta?.excerpt ?? "";
+  const date = (post?.publishedAt ?? post?.createdAt)?.toISOString() ?? meta!.date;
+  const paragraphs = post?.body?.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) ?? [];
+  const related = all.filter((a) => a.slug !== slug).sort((a, b) => Number(b.category === category) - Number(a.category === category)).slice(0, 3);
 
   return (
-    <article className="py-16 sm:py-20">
-      <Container className="max-w-3xl">
-        <Link href="/resources" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
-          <Icon name="arrow" className="size-4 rotate-180" /> Back to Resources
-        </Link>
-
-        <span className="mt-8 inline-flex rounded-full bg-plum-600/10 px-3 py-1 text-xs font-medium text-plum-700">
-          {article.category}
-        </span>
-        <h1 className="mt-4 text-balance text-3xl font-semibold leading-tight sm:text-4xl">{article.title}</h1>
-        <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground">
-          <span>{date}</span>
-          <span>·</span>
-          <span>{article.readingTime}</span>
-        </div>
-
-        <div className="mt-10 space-y-5 text-lg leading-relaxed text-muted-foreground">
-          <p className="text-pretty">{article.excerpt}</p>
-          <div className="rounded-2xl border border-dashed border-border-strong bg-surface-muted p-6 text-base">
-            <p className="font-medium text-foreground">This article is coming soon.</p>
-            <p className="mt-2">
-              The Resources section is ready to be connected to a CMS or the database-backed blog.
-              Full article content will appear here once published.
-            </p>
+    <article>
+      {/* Header */}
+      <header className="border-b border-border">
+        <Container className="max-w-4xl pb-12 pt-12 sm:pt-16">
+          <Link href="/resources" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
+            <Icon name="arrow" className="size-4 rotate-180" /> All articles
+          </Link>
+          <p className="mt-10 text-[12px] font-medium uppercase tracking-[0.14em] text-plum-700">{category}</p>
+          <h1 className="mt-4 text-balance text-4xl leading-[1.08] sm:text-5xl">{title}</h1>
+          {excerpt && <p className="mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground">{excerpt}</p>}
+          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-2.5">
+              <span className="flex size-8 items-center justify-center rounded-full bg-plum-600 text-[12px] font-semibold text-white">B</span>
+              <span className="text-foreground">{site.name}</span>
+            </span>
+            <span>{formatArticleDate(date, "long")}</span>
+            {meta?.readingTime && <span>{meta.readingTime}</span>}
           </div>
-        </div>
+        </Container>
+      </header>
 
-        <div className="mt-12 border-t border-border pt-8">
-          <Button href="/contact" withArrow>Talk to Us about your project</Button>
+      <Container className="max-w-4xl">
+        <ArticleCover category={category} large className="mt-10 h-56 rounded-2xl sm:h-72" />
+      </Container>
+
+      {/* Body */}
+      <Container className="max-w-[44rem] py-12 sm:py-16">
+        {paragraphs.length > 0 ? (
+          <div className="space-y-6 text-[1.075rem] leading-[1.85] text-foreground/85">
+            {paragraphs.map((p, i) => (
+              <p key={i} className="whitespace-pre-wrap text-pretty">
+                {p}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-border bg-surface-muted p-8">
+            <p className="font-display text-xl text-foreground">The full article is on its way</p>
+            <p className="mt-2 leading-relaxed text-muted-foreground">
+              We&apos;re finishing this piece. Subscribe and we&apos;ll email you when it&apos;s published, or talk to our team now about
+              your business.
+            </p>
+            <div className="mt-6">
+              <Button href="/contact" withArrow>
+                Talk to us
+              </Button>
+            </div>
+          </div>
+        )}
+
+        <div className="mt-14 flex flex-col gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted-foreground">Need help putting this into practice?</p>
+          <Button href="/contact" withArrow>
+            Talk to us about your project
+          </Button>
         </div>
       </Container>
+
+      {/* Newsletter */}
+      <Container className="max-w-4xl pb-6">
+        <div className="grid gap-6 rounded-2xl bg-[#140a22] p-8 text-white sm:p-10 lg:grid-cols-2 lg:items-center">
+          <div>
+            <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-plum-300">Newsletter</p>
+            <p className="mt-3 font-display text-2xl leading-snug">Enjoyed this? Get the next one by email.</p>
+          </div>
+          <NewsletterForm />
+        </div>
+      </Container>
+
+      {/* Related */}
+      {related.length > 0 && (
+        <section className="border-t border-border bg-surface-muted/50">
+          <Container className="py-14 sm:py-16">
+            <h2 className="font-display text-2xl text-foreground">Keep reading</h2>
+            <div className="mt-8 grid gap-6 md:grid-cols-3">
+              {related.map((a) => (
+                <Link
+                  key={a.slug}
+                  href={`/resources/${a.slug}`}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]"
+                >
+                  <ArticleCover category={a.category} className="h-28" />
+                  <div className="p-5">
+                    <span className="text-xs text-muted-foreground">
+                      {formatArticleDate(a.date)} · {a.readingTime}
+                    </span>
+                    <h3 className="mt-2 text-balance font-display text-[1.05rem] leading-snug text-foreground transition-colors group-hover:text-plum-700">
+                      {a.title}
+                    </h3>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
     </article>
   );
 }

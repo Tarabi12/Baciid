@@ -313,3 +313,25 @@ export async function deleteMailboxAction(formData: FormData): Promise<void> {
     fn: () => api.deleteMailbox(packageId, emailDomainId, mailboxId),
   });
 }
+
+/* ------------------------------ Plan mapping ------------------------------ */
+
+export async function savePlanMapAction(formData: FormData): Promise<void> {
+  const user = await requireStaff(true);
+  const { CATALOGUE, PLAN_MAP_KEY } = await import("@/lib/twentyi/plan-map");
+  const map: Record<string, number> = {};
+  for (const group of CATALOGUE) {
+    for (const plan of group.plans) {
+      const v = Number(formData.get(`plan:${plan.id}`));
+      if (v > 0) map[plan.id] = v;
+    }
+  }
+  await run({
+    actorId: user.id,
+    action: "plans.map",
+    target: null,
+    path: `${BASE}/plans`,
+    success: `Saved plan mapping (${Object.keys(map).length} plan${Object.keys(map).length === 1 ? "" : "s"} mapped).`,
+    fn: () => db.cmsContent.upsert({ where: { key: PLAN_MAP_KEY }, update: { value: map }, create: { key: PLAN_MAP_KEY, value: map } }),
+  });
+}

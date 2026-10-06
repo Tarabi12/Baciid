@@ -72,7 +72,7 @@ export function Footer({ settings = DEFAULT_SETTINGS }: { settings?: FooterSetti
             </ul>
 
             {settings.social.length > 0 && (
-              <ul className="mt-6 flex flex-wrap gap-2.5" aria-label="Social media">
+              <ul className="mt-6 flex flex-wrap gap-2" aria-label="Social media">
                 {settings.social.map((s) => (
                   <li key={s.name}>
                     <a
@@ -81,9 +81,9 @@ export function Footer({ settings = DEFAULT_SETTINGS }: { settings?: FooterSetti
                       rel="noreferrer"
                       aria-label={s.label}
                       title={s.label}
-                      className="flex size-10 items-center justify-center rounded-lg bg-plum-600 text-white transition-all hover:-translate-y-0.5 hover:bg-plum-500"
+                      className="flex size-8 items-center justify-center rounded-md bg-plum-600 text-white transition-all hover:-translate-y-0.5 hover:bg-plum-500"
                     >
-                      <BrandIcon name={s.name} className="size-[18px]" />
+                      <BrandIcon name={s.name} className="size-[14px]" />
                     </a>
                   </li>
                 ))}

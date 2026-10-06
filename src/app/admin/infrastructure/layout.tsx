@@ -15,6 +15,7 @@ export default function InfrastructureLayout({ children }: { children: ReactNode
           { label: "Overview", href: "/admin/infrastructure" },
           { label: "Packages", href: "/admin/infrastructure/packages" },
           { label: "Provisioning", href: "/admin/infrastructure/provisioning" },
+          { label: "Plan mapping", href: "/admin/infrastructure/plans" },
           { label: "Domains", href: "/admin/infrastructure/domains" },
           { label: "Activity", href: "/admin/infrastructure/activity" },
         ]}
