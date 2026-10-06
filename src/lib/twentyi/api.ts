@@ -228,13 +228,29 @@ export const addDnsRecord = (id: string | number, type: string, record: Record<s
 
 export const deleteDnsRecord = (id: string | number, ref: string) => post(`${pkg(id)}/dns`, { delete: [ref] });
 
-export const createMailbox = (id: string | number, emailDomainId: string, local: string, password: string) =>
-  post(`${pkg(id)}/email/${encodeURIComponent(emailDomainId)}`, {
+// Email routes take the DOMAIN NAME (not the "d123…" id). Verified against the live API:
+// create {new:{mailbox:{…}}}, delete {delete:[mailboxId]}, webmail SSO {id: mailboxId}.
+export const createMailbox = (id: string | number, domain: string, local: string, password: string) =>
+  post(`${pkg(id)}/email/${encodeURIComponent(domain)}`, {
     new: { mailbox: { local, receive: true, send: true, password } },
   });
 
-export const deleteMailbox = (id: string | number, emailDomainId: string, mailboxId: string) =>
-  post(`${pkg(id)}/email/${encodeURIComponent(emailDomainId)}`, { delete: [mailboxId] });
+export const deleteMailbox = (id: string | number, domain: string, mailboxId: string) =>
+  post(`${pkg(id)}/email/${encodeURIComponent(domain)}`, { delete: [mailboxId] });
+
+/** One-time link that signs straight into webmail for a mailbox. */
+export async function webmailLoginUrl(id: string | number, domain: string, mailboxId: string): Promise<string> {
+  const r = await post<{ result?: { SsoLink?: string } }>(`${pkg(id)}/email/${encodeURIComponent(domain)}/webmail`, { id: mailboxId });
+  const link = r?.result?.SsoLink;
+  if (!link) throw new TwentyIError("20i did not return a webmail link.", 200);
+  // Serve it from webmail.<our domain> when that proxy is configured.
+  const own = process.env.NEXT_PUBLIC_WEBMAIL_URL;
+  if (own) {
+    const u = new URL(link);
+    return new URL(u.pathname + u.search, own).toString();
+  }
+  return link;
+}
 
 /** PHP versions offered in the admin selector. */
 export const PHP_VERSIONS = ["php74", "php80", "php81", "php82", "php83"] as const;
@@ -267,3 +283,41 @@ export const registerDomain = (input: { name: string; years: number; contact: Re
 
 /** Registration periods (years) 20i offers per TLD, e.g. { ".com": [1..10] }. */
 export const getDomainPeriods = () => get<Record<string, number[]>>("/domain-period");
+
+/* Domains (websites) on a package. Verified: POST /names {add:[…]} / {rem:[…]} returns the new list. */
+export const getNames = (id: string | number) => get<string[]>(`${pkg(id)}/names`);
+
+export async function addSiteDomain(id: string | number, domain: string): Promise<string[]> {
+  const r = await post<{ result?: string[] }>(`${pkg(id)}/names`, { add: [domain] });
+  const names = r?.result ?? [];
+  if (!names.map((n) => n.toLowerCase()).includes(domain.toLowerCase())) {
+    throw new TwentyIError(`20i didn't add ${domain}. It may already be used on another package.`, 200);
+  }
+  return names;
+}
+
+export const removeSiteDomain = (id: string | number, domain: string) => post<{ result?: string[] }>(`${pkg(id)}/names`, { rem: [domain] });
+
+/* Account-wide FTP allow-list (20i locks FTP to listed IPs). GET verified; POST shape checked after saving. */
+export async function getGlobalFtpAcl(): Promise<string[]> {
+  const r = await get<{ IpAddresses?: string[] }[]>("/global_ftp_acl");
+  return (Array.isArray(r) ? r[0]?.IpAddresses : []) ?? [];
+}
+
+export async function allowFtpFromIp(ip: string): Promise<string[]> {
+  const current = await getGlobalFtpAcl();
+  if (current.includes(ip)) return current;
+  await post("/global_ftp_acl", { IpAddresses: [...current, ip] });
+  const after = await getGlobalFtpAcl();
+  if (!after.includes(ip)) throw new TwentyIError(`20i didn't add ${ip} to the FTP allow-list.`, 200);
+  return after;
+}
+
+/** This server's public IP (set SERVER_PUBLIC_IP to skip the lookup). */
+export async function serverPublicIp(): Promise<string> {
+  if (process.env.SERVER_PUBLIC_IP) return process.env.SERVER_PUBLIC_IP.trim();
+  const r = await fetch("https://api.ipify.org?format=json", { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  const j = (await r.json()) as { ip?: string };
+  if (!j.ip) throw new TwentyIError("Couldn't detect this server's public IP.", 0);
+  return j.ip;
+}

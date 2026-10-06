@@ -2,6 +2,10 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // File manager uploads go through server actions (Nginx caps bodies at 25 MB).
+  experimental: {
+    serverActions: { bodySizeLimit: "25mb" },
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [],

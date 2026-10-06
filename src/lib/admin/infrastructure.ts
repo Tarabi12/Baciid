@@ -288,7 +288,8 @@ export async function deleteDnsAction(formData: FormData): Promise<void> {
 export async function createMailboxAction(formData: FormData): Promise<void> {
   const user = await requireStaff();
   const packageId = String(formData.get("packageId") ?? "");
-  const emailDomainId = String(formData.get("emailDomainId") ?? "");
+  // 20i email routes are keyed by domain name.
+  const mailDomain = String(formData.get("domain") || String(formData.get("address") ?? "").split("@")[1] || "").toLowerCase();
   const domain = String(formData.get("domain") ?? "");
   const local = String(formData.get("local") ?? "").trim().toLowerCase();
   const password = String(formData.get("password") ?? "");
@@ -303,14 +304,15 @@ export async function createMailboxAction(formData: FormData): Promise<void> {
     target: `package:${packageId}`,
     path,
     success: `Mailbox ${local}@${domain} created.`,
-    fn: () => api.createMailbox(packageId, emailDomainId, local, password),
+    fn: () => api.createMailbox(packageId, mailDomain, local, password),
   });
 }
 
 export async function deleteMailboxAction(formData: FormData): Promise<void> {
   const user = await requireStaff(true);
   const packageId = String(formData.get("packageId") ?? "");
-  const emailDomainId = String(formData.get("emailDomainId") ?? "");
+  // 20i email routes are keyed by domain name.
+  const mailDomain = String(formData.get("domain") || String(formData.get("address") ?? "").split("@")[1] || "").toLowerCase();
   const mailboxId = String(formData.get("mailboxId") ?? "");
   const address = String(formData.get("address") ?? "mailbox");
   await run({
@@ -319,7 +321,7 @@ export async function deleteMailboxAction(formData: FormData): Promise<void> {
     target: `package:${packageId}`,
     path: `${BASE}/packages/${packageId}?tab=email`,
     success: `Deleted ${address}.`,
-    fn: () => api.deleteMailbox(packageId, emailDomainId, mailboxId),
+    fn: () => api.deleteMailbox(packageId, mailDomain, mailboxId),
   });
 }
 
@@ -395,4 +397,23 @@ export async function registerDomainAction(formData: FormData): Promise<void> {
   }
   revalidatePath(BASE, "layout");
   back(`${BASE}/domains`, true, `${domain} registered at 20i.`);
+}
+
+/* ------------------------------ File manager access ------------------------------ */
+
+/** Allow this server to reach customers' files over FTP (adds its IP to 20i's FTP allow-list). */
+export async function enableFileAccessAction(): Promise<void> {
+  const user = await requireStaff(true);
+  let ip = "";
+  await run({
+    actorId: user.id,
+    action: "ftp.allowServer",
+    target: null,
+    path: BASE,
+    success: "File manager enabled: this server can now open customers' files.",
+    fn: async () => {
+      ip = await api.serverPublicIp();
+      await api.allowFtpFromIp(ip);
+    },
+  });
 }

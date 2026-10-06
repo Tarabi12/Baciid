@@ -22,6 +22,7 @@ import { DetailList, Notice, Panel, SummaryStrip, TabNav, Table, THead, TBody, T
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Flash } from "@/components/admin/flash";
 
+
 export const metadata: Metadata = { title: "Hosting package" };
 export const dynamic = "force-dynamic";
 

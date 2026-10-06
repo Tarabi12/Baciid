@@ -15,6 +15,7 @@
     "prisma:studio": "prisma studio"
   },
   "dependencies": {
+    "basic-ftp": "^5.3.1",
     "bcryptjs": "^3.0.3",
     "clsx": "2.1.1",
     "lucide-react": "0.469.0",

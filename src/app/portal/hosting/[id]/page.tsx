@@ -11,26 +11,38 @@ import { DetailList, Notice, Panel, SummaryStrip, TabNav, Table, THead, TBody, T
 import { Flash } from "@/components/admin/flash";
 import * as api from "@/lib/twentyi/api";
 import { safe } from "@/lib/twentyi/safe";
+import * as ftp from "@/lib/twentyi/ftp";
+import { db } from "@/lib/db";
+import { SubmitButton } from "@/components/admin/submit-button";
 import {
   customerAddDnsAction,
   customerCreateMailboxAction,
   customerDeleteDnsAction,
   customerDeleteMailboxAction,
+  customerAddWebsiteAction,
+  customerUploadFilesAction,
+  customerMakeFolderAction,
+  customerDeletePathAction,
+  customerRemoveWebsiteAction,
+  customerOpenWebmailAction,
   customerSetHttpsAction,
   customerSetPhpAction,
 } from "@/lib/portal/hosting-actions";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 
+/** Webmail address: webmail.baciid.com once its proxy is set up, otherwise 20i's. */
+const WEBMAIL_URL = process.env.NEXT_PUBLIC_WEBMAIL_URL || "https://webmail.stackmail.com";
+
 export const metadata: Metadata = { title: "Manage hosting" };
 
-type Tab = "overview" | "email" | "dns" | "settings";
+type Tab = "overview" | "websites" | "files" | "email" | "dns" | "settings";
 
 export default async function HostingDetailPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string; flash?: string; ok?: string }>;
+  searchParams: Promise<{ tab?: string; flash?: string; ok?: string; path?: string }>;
 }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const session = await auth();
@@ -44,7 +56,7 @@ export default async function HostingDetailPage({
   const packageId = service.hostingProduct?.providerReference ?? null;
   const provisioned = Boolean(packageId);
   const manageable = provisioned && service.status === "ACTIVE";
-  const requested = (["email", "dns", "settings"].includes(sp.tab ?? "") ? sp.tab : "overview") as Tab;
+  const requested = (["websites", "files", "email", "dns", "settings"].includes(sp.tab ?? "") ? sp.tab : "overview") as Tab;
   const tab: Tab = manageable ? requested : "overview";
   const base = `/portal/hosting/${service.id}`;
   const domain = service.hostingProduct?.primaryDomain || null;
@@ -73,7 +85,7 @@ export default async function HostingDetailPage({
             </a>
           )}
           {manageable && (
-            <a href="https://webmail.stackmail.com" target="_blank" rel="noreferrer" className={btn("primary")}>
+            <a href={WEBMAIL_URL} target="_blank" rel="noreferrer" className={btn("primary")}>
               Open webmail <ExternalLink className="size-3.5" />
             </a>
           )}
@@ -94,6 +106,8 @@ export default async function HostingDetailPage({
         <TabNav
           tabs={[
             { label: "Overview", href: base, active: tab === "overview" },
+            { label: "Websites", href: `${base}?tab=websites`, active: tab === "websites" },
+            { label: "File manager", href: `${base}?tab=files`, active: tab === "files" },
             { label: "Email accounts", href: `${base}?tab=email`, active: tab === "email" },
             { label: "DNS", href: `${base}?tab=dns`, active: tab === "dns" },
             { label: "Settings", href: `${base}?tab=settings`, active: tab === "settings" },
@@ -101,6 +115,10 @@ export default async function HostingDetailPage({
         />
       )}
 
+      {tab === "websites" && packageId && (
+        <WebsitesTab serviceId={service.id} packageId={packageId} limit={plan?.websites ?? 1} primary={domain} planName={plan?.name ?? "current"} />
+      )}
+      {tab === "files" && packageId && <FileManager serviceId={service.id} path={sp.path ?? "/"} />}
       {tab === "email" && packageId && <EmailTab serviceId={service.id} packageId={packageId} />}
       {tab === "dns" && packageId && <DnsTab serviceId={service.id} packageId={packageId} />}
       {tab === "settings" && packageId && <SettingsTab serviceId={service.id} packageId={packageId} />}
@@ -252,8 +270,8 @@ export default async function HostingDetailPage({
 const field =
   "h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-plum-600 focus:ring-2 focus:ring-plum-600/15";
 
-function mb(n?: number) {
-  if (n == null) return "—";
+function mb(n?: number | null) {
+  if (n == null) return "0 MB";
   return n >= 1024 ? `${(n / 1024).toFixed(2)} GB` : `${n < 1 ? n.toFixed(2) : n.toFixed(0)} MB`;
 }
 
@@ -300,6 +318,15 @@ async function EmailTab({ serviceId, packageId }: { serviceId: string; packageId
                     <span className="font-mono text-[13px] text-foreground">
                       {m.local}@{domain}
                     </span>
+                    <div className="flex items-center gap-2">
+                    <form action={customerOpenWebmailAction}>
+                      <input type="hidden" name="serviceId" value={serviceId} />
+                      <input type="hidden" name="mailboxId" value={m.id} />
+                      <input type="hidden" name="address" value={`${m.local}@${domain}`} />
+                      <button className={btn("secondary", "sm")}>
+                        Open inbox <ExternalLink className="size-3.5" />
+                      </button>
+                    </form>
                     <form action={customerDeleteMailboxAction} className="flex items-center gap-3">
                       <input type="hidden" name="serviceId" value={serviceId} />
                       <input type="hidden" name="emailDomainId" value={e.domain?.id ?? domain} />
@@ -310,6 +337,7 @@ async function EmailTab({ serviceId, packageId }: { serviceId: string; packageId
                       </label>
                       <button className={btn("ghost", "sm", "text-red-600 dark:text-red-400")}>Delete</button>
                     </form>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -350,8 +378,10 @@ async function EmailTab({ serviceId, packageId }: { serviceId: string; packageId
 
       <div className="space-y-6">
         <Panel title="Read your email">
-          <p className="text-sm text-muted-foreground">Sign in with your full email address and its password.</p>
-          <a href="https://webmail.stackmail.com" target="_blank" rel="noreferrer" className={btn("primary", "sm", "mt-3")}>
+          <p className="text-sm text-muted-foreground">
+            Use <span className="font-medium text-foreground">Open inbox</span> next to an account to go straight in, or sign in with the full email address and its password.
+          </p>
+          <a href={WEBMAIL_URL} target="_blank" rel="noreferrer" className={btn("primary", "sm", "mt-3")}>
             Open webmail <ExternalLink className="size-3.5" />
           </a>
         </Panel>
@@ -502,6 +532,251 @@ async function SettingsTab({ serviceId, packageId }: { serviceId: string; packag
           <Link href={`/portal/support/new?subject=${encodeURIComponent("Hosting help")}`} className={btn("secondary", "sm", "mt-3")}>
             Ask our team
           </Link>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+async function WebsitesTab({
+  serviceId,
+  packageId,
+  limit,
+  primary,
+  planName,
+}: {
+  serviceId: string;
+  packageId: string;
+  limit: number;
+  primary: string | null;
+  planName: string;
+}) {
+  const names = await safe(() => api.getNames(packageId));
+  if (names.error) {
+    return (
+      <Notice tone="danger" title="We couldn't load your websites">
+        Please try again in a moment.
+      </Notice>
+    );
+  }
+  const list = names.data ?? [];
+  const full = list.length >= limit;
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <Panel title="Websites on this hosting" description={`${list.length} of ${limit} used on your ${planName} plan`} flush>
+        <div className="px-5 pt-4">
+          <div className="h-1.5 overflow-hidden rounded-full bg-surface-muted">
+            <div className="h-full rounded-full bg-plum-600" style={{ width: `${Math.min(100, (list.length / limit) * 100)}%` }} />
+          </div>
+        </div>
+        <ul className="mt-4 divide-y divide-border border-t border-border">
+          {list.map((d) => {
+            const isPrimary = d.toLowerCase() === primary?.toLowerCase();
+            return (
+              <li key={d} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <span className="flex items-center gap-2">
+                  <span className="font-mono text-[13px] text-foreground">{d}</span>
+                  {isPrimary && <span className="rounded bg-plum-600/10 px-1.5 py-0.5 text-[11px] font-medium text-plum-700">Main</span>}
+                </span>
+                <div className="flex items-center gap-2">
+                  <a href={`https://${d}`} target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
+                    Visit <ExternalLink className="size-3.5" />
+                  </a>
+                  {!isPrimary && (
+                    <form action={customerRemoveWebsiteAction} className="flex items-center gap-2">
+                      <input type="hidden" name="serviceId" value={serviceId} />
+                      <input type="hidden" name="domain" value={d} />
+                      <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                        <input type="checkbox" name="confirm" value="yes" className="size-3.5 accent-red-600" /> Confirm
+                      </label>
+                      <button className={btn("ghost", "sm", "text-red-600 dark:text-red-400")}>Remove</button>
+                    </form>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+        {full ? (
+          <div className="flex flex-col gap-3 border-t border-border p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-muted-foreground">You&apos;ve used all {limit} websites on your plan.</p>
+            <Link href={`/portal/hosting/${serviceId}`} className={btn("primary", "sm")}>
+              Upgrade plan
+            </Link>
+          </div>
+        ) : (
+          <form action={customerAddWebsiteAction} className="flex flex-col gap-3 border-t border-border p-5 sm:flex-row">
+            <input type="hidden" name="serviceId" value={serviceId} />
+            <input name="domain" required placeholder="anotherbusiness.so" autoComplete="off" className={`${field} font-mono`} />
+            <button className={btn("primary", "md", "h-10 shrink-0")}>Add website</button>
+          </form>
+        )}
+      </Panel>
+
+      <Panel title="After adding a website">
+        <ol className="space-y-2.5 text-sm text-muted-foreground">
+          <li>
+            <span className="font-medium text-foreground">1.</span> Point the domain&apos;s nameservers to ns1–ns4.stackdns.com (or ask us to).
+          </li>
+          <li>
+            <span className="font-medium text-foreground">2.</span> Upload its files in the File manager.
+          </li>
+          <li>
+            <span className="font-medium text-foreground">3.</span> Create email accounts for it under Email accounts.
+          </li>
+        </ol>
+      </Panel>
+    </div>
+  );
+}
+
+function fileSize(n: number) {
+  if (n < 1024) return `${n} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  return `${(n / 1024 / 1024).toFixed(1)} MB`;
+}
+
+async function FileManager({ serviceId, path }: { serviceId: string; path: string }) {
+  const service = await db.customerService.findFirst({ where: { id: serviceId }, select: { hostingProduct: { select: { providerReference: true } } } });
+  const packageId = service?.hostingProduct?.providerReference;
+  if (!packageId) return null;
+
+  const dir = ftp.safePath(path);
+  let entries: ftp.Entry[] = [];
+  let problem: "locked" | "error" | null = null;
+  try {
+    entries = await ftp.listDir(packageId, dir);
+  } catch (e) {
+    problem = e instanceof ftp.FtpLockedError ? "locked" : "error";
+  }
+
+  if (problem) {
+    return (
+      <Notice tone={problem === "locked" ? "info" : "danger"} title={problem === "locked" ? "File manager isn't switched on yet" : "We couldn't open your files"}>
+        {problem === "locked"
+          ? "Our team needs to enable file access for your hosting. Contact support and we'll switch it on."
+          : `Please try again in a moment. If it keeps happening, contact support.`}
+      </Notice>
+    );
+  }
+
+  const crumbs = dir === "/" ? [] : dir.slice(1).split("/");
+  const href = (p: string) => `/portal/hosting/${serviceId}?tab=files&path=${encodeURIComponent(p)}`;
+  const parent = dir === "/" ? null : dir.split("/").slice(0, -1).join("/") || "/";
+
+  return (
+    <div className="space-y-6">
+      <Panel
+        title={
+          <span className="flex flex-wrap items-center gap-1 font-mono text-[13px] font-normal">
+            <Link href={href("/")} className="text-plum-700 hover:underline">
+              home
+            </Link>
+            {crumbs.map((c, i) => (
+              <span key={i} className="flex items-center gap-1">
+                <span className="text-muted-foreground">/</span>
+                <Link href={href(`/${crumbs.slice(0, i + 1).join("/")}`)} className="text-plum-700 hover:underline">
+                  {c}
+                </Link>
+              </span>
+            ))}
+          </span>
+        }
+        description={`${entries.length} item${entries.length === 1 ? "" : "s"}${dir === "/" ? " · your website lives in public_html" : ""}`}
+        flush
+      >
+        <Table>
+          <THead>
+            <tr>
+              <Th>Name</Th>
+              <Th className="hidden text-right sm:table-cell">Size</Th>
+              <Th className="text-right">
+                <span className="sr-only">Actions</span>
+              </Th>
+            </tr>
+          </THead>
+          <TBody>
+            {parent && (
+              <tr>
+                <Td>
+                  <Link href={href(parent)} className="font-mono text-[13px] text-muted-foreground hover:text-foreground">
+                    ../
+                  </Link>
+                </Td>
+                <Td className="hidden sm:table-cell" />
+                <Td />
+              </tr>
+            )}
+            {entries.length === 0 && (
+              <tr>
+                <Td className="text-sm text-muted-foreground">This folder is empty.</Td>
+                <Td className="hidden sm:table-cell" />
+                <Td />
+              </tr>
+            )}
+            {entries.map((e) => (
+              <tr key={e.path}>
+                <Td>
+                  {e.isDir ? (
+                    <Link href={href(e.path)} className="font-mono text-[13px] font-medium text-foreground hover:text-plum-700">
+                      {e.name}/
+                    </Link>
+                  ) : (
+                    <span className="font-mono text-[13px] text-foreground">{e.name}</span>
+                  )}
+                </Td>
+                <Td className="hidden whitespace-nowrap text-right tabular-nums text-muted-foreground sm:table-cell">{e.isDir ? "—" : fileSize(e.size)}</Td>
+                <Td className="whitespace-nowrap text-right">
+                  <div className="flex items-center justify-end gap-2">
+                    {!e.isDir && (
+                      <a href={`/api/portal/files?service=${serviceId}&path=${encodeURIComponent(e.path)}`} className={btn("ghost", "sm")}>
+                        Download
+                      </a>
+                    )}
+                    {!(dir === "/" && e.name === "public_html") && (
+                      <form action={customerDeletePathAction} className="flex items-center gap-2">
+                        <input type="hidden" name="serviceId" value={serviceId} />
+                        <input type="hidden" name="dir" value={dir} />
+                        <input type="hidden" name="target" value={e.path} />
+                        <input type="hidden" name="isDir" value={e.isDir ? "1" : "0"} />
+                        <label className="flex items-center gap-1 text-[12px] text-muted-foreground">
+                          <input type="checkbox" name="confirm" value="yes" className="size-3.5 accent-red-600" />
+                          <span className="sr-only">Confirm</span>
+                        </label>
+                        <button className={btn("ghost", "sm", "text-red-600 dark:text-red-400")}>Delete</button>
+                      </form>
+                    )}
+                  </div>
+                </Td>
+              </tr>
+            ))}
+          </TBody>
+        </Table>
+      </Panel>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <Panel title="Upload files" description={`Into ${dir === "/" ? "home" : dir}. Up to 20 MB at a time.`}>
+          <form action={customerUploadFilesAction} className="space-y-3">
+            <input type="hidden" name="serviceId" value={serviceId} />
+            <input type="hidden" name="dir" value={dir} />
+            <input
+              type="file"
+              name="files"
+              multiple
+              required
+              className="block w-full text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-plum-600 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-plum-700"
+            />
+            <SubmitButton pendingLabel="Uploading…">Upload</SubmitButton>
+          </form>
+        </Panel>
+        <Panel title="New folder">
+          <form action={customerMakeFolderAction} className="flex gap-2">
+            <input type="hidden" name="serviceId" value={serviceId} />
+            <input type="hidden" name="dir" value={dir} />
+            <input name="name" required placeholder="images" className={field} />
+            <button className={btn("secondary", "md", "h-10 shrink-0")}>Create</button>
+          </form>
         </Panel>
       </div>
     </div>
