@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import * as api from "@/lib/twentyi/api";
+import { portalHref } from "@/lib/hosts";
 
 /**
  * Self-service hosting actions for customers (client area). Every action
@@ -24,7 +25,7 @@ async function owned(formData: FormData, tab: string): Promise<Owned> {
     select: { id: true, hostingProduct: { select: { providerReference: true } } },
   });
   const packageId = service?.hostingProduct?.providerReference;
-  const base = `/portal/hosting/${serviceId}?tab=${tab}`;
+  const base = portalHref(`/hosting/${serviceId}?tab=${tab}`);
   if (!service || !packageId) redirect(`${base}&flash=${encodeURIComponent("This hosting isn't ready to manage yet.")}&ok=0`);
   return { userId: session.user.id, serviceId: service.id, packageId, base };
 }

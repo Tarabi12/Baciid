@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAccessAdmin, isAdmin } from "@/lib/auth/roles";
 import * as api from "@/lib/twentyi/api";
+import { adminHref } from "@/lib/hosts";
 
 /**
  * Admin actions against the 20i reseller account. Every action:
@@ -20,7 +21,7 @@ async function requireStaff(adminOnly = false) {
   const session = await auth();
   const role = session?.user?.role;
   if (!session?.user || !canAccessAdmin(role) || (adminOnly && !isAdmin(role))) {
-    redirect(`${BASE}?flash=${encodeURIComponent("You don't have permission for that action.")}&ok=0`);
+    redirect(adminHref(`/infrastructure?flash=${encodeURIComponent("You don't have permission for that action.")}&ok=0`));
   }
   return session.user;
 }
@@ -35,7 +36,8 @@ async function log(actorId: string, action: string, target: string | null, ok: b
 
 function back(path: string, ok: boolean, message: string): never {
   const sep = path.includes("?") ? "&" : "?";
-  redirect(`${path}${sep}flash=${encodeURIComponent(message)}&ok=${ok ? 1 : 0}`);
+  // Absolute admin URL so the redirect works on manage.baciid.com and locally.
+  redirect(adminHref(`${path.replace(/^\/admin/, "")}${sep}flash=${encodeURIComponent(message)}&ok=${ok ? 1 : 0}`));
 }
 
 /** Run a 20i call, log it, and redirect with the outcome. */

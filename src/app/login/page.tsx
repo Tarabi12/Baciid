@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CreditCard, Globe, LifeBuoy, Server, ShieldCheck } from "lucide-react";
 import { auth } from "@/auth";
 import { canAccessAdmin } from "@/lib/auth/roles";
-import { ADMIN_URL, safeReturnUrl, siteHref } from "@/lib/hosts";
+import { ADMIN_URL, adminHref, portalHref, safeReturnUrl, siteHref } from "@/lib/hosts";
 import { site } from "@/lib/site";
 import { LoginForm } from "@/components/auth/auth-forms";
 import { LogoMark } from "@/components/ui/logo";
@@ -46,7 +46,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const [session, { callbackUrl }, h] = await Promise.all([auth(), searchParams, headers()]);
   const returnTo = safeReturnUrl(callbackUrl);
   if (session?.user) {
-    redirect(returnTo ?? (canAccessAdmin(session.user.role) ? "/admin" : "/portal"));
+    redirect(returnTo ?? (canAccessAdmin(session.user.role) ? adminHref("/") : portalHref("/")));
   }
 
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").toLowerCase();

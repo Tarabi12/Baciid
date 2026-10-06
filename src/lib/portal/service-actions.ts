@@ -1,5 +1,6 @@
 "use server";
 
+import { portalHref } from "@/lib/hosts";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -30,17 +31,17 @@ export async function renewServiceAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const id = String(formData.get("serviceId") ?? "");
   const service = await getOwnedService(user.id, id);
-  if (!service) redirect("/portal/services");
+  if (!service) redirect(portalHref("/services"));
 
   const account = await db.customerAccount.findUnique({ where: { userId: user.id }, select: { id: true } });
-  if (!account) redirect("/portal");
+  if (!account) redirect(portalHref("/"));
 
   // Reuse an unpaid renewal for the same service instead of duplicating it.
   const pending = await db.orderItem.findFirst({
     where: { reference: `renew:${service.id}`, order: { accountId: account.id, status: "PENDING" } },
     select: { order: { select: { invoice: { select: { id: true } } } } },
   });
-  if (pending?.order.invoice) redirect(`/portal/invoices/${pending.order.invoice.id}`);
+  if (pending?.order.invoice) redirect(portalHref(`/invoices/${pending.order.invoice.id}`));
 
   const price = servicePrice(service);
   const title = serviceTitle(service);
@@ -88,7 +89,7 @@ export async function renewServiceAction(formData: FormData): Promise<void> {
     },
   });
 
-  redirect(`/portal/invoices/${order.invoice!.id}`);
+  redirect(portalHref(`/invoices/${order.invoice!.id}`));
 }
 
 export async function toggleAutoRenewAction(formData: FormData): Promise<void> {
@@ -114,7 +115,7 @@ export async function toggleCancelAction(formData: FormData): Promise<void> {
 
 async function openTicket(userId: string, subject: string, body: string): Promise<string> {
   const account = await db.customerAccount.findUnique({ where: { userId }, select: { id: true } });
-  if (!account) redirect("/portal");
+  if (!account) redirect(portalHref("/"));
   const ticket = await db.supportTicket.create({
     data: {
       number: `TKT-${Date.now().toString(36).toUpperCase()}${Math.floor(Math.random() * 90 + 10)}`,
@@ -149,13 +150,13 @@ export async function requestNameserverChangeAction(_prev: ActionState, formData
     `Nameserver change: ${domain}`,
     `Please update the nameservers for ${domain} to:\n\n${servers.map((s, i) => `NS${i + 1}: ${s}`).join("\n")}`,
   );
-  redirect(`/portal/support/${ticketId}`);
+  redirect(portalHref(`/support/${ticketId}`));
 }
 
 export async function requestPlanChangeAction(formData: FormData): Promise<void> {
   const user = await requireUser();
   const service = await getOwnedService(user.id, String(formData.get("serviceId") ?? ""), "HOSTING");
-  if (!service) redirect("/portal/hosting");
+  if (!service) redirect(portalHref("/hosting"));
   const target = String(formData.get("plan") ?? "").trim();
   const note = String(formData.get("note") ?? "").trim();
   const title = serviceTitle(service);
@@ -164,7 +165,7 @@ export async function requestPlanChangeAction(formData: FormData): Promise<void>
     `Plan change: ${title.name}`,
     `I'd like to change my hosting plan (${title.detail}) to: ${target || "please advise"}.${note ? `\n\nNotes: ${note}` : ""}`,
   );
-  redirect(`/portal/support/${ticketId}`);
+  redirect(portalHref(`/support/${ticketId}`));
 }
 
 /* ------------------------------ Payments ------------------------------ */

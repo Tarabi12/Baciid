@@ -1,5 +1,6 @@
 "use server";
 
+import { portalHref } from "@/lib/hosts";
 import { randomUUID } from "crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -132,7 +133,7 @@ export async function placeOrderAction(formData: FormData): Promise<void> {
     where: { userId: session.user.id },
     select: { id: true },
   });
-  if (!account) redirect("/portal");
+  if (!account) redirect(portalHref("/"));
 
   const subtotal = cartTotalCents(items);
 
@@ -193,5 +194,5 @@ export async function placeOrderAction(formData: FormData): Promise<void> {
     );
   }
 
-  redirect(`/portal/invoices/${order.invoice!.id}`);
+  redirect(portalHref(`/invoices/${order.invoice!.id}`));
 }

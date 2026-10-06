@@ -1,5 +1,6 @@
 "use server";
 
+import { portalHref } from "@/lib/hosts";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
@@ -30,7 +31,7 @@ export async function createTicketAction(_prev: TicketFormState, formData: FormD
     where: { userId: session.user.id },
     select: { id: true },
   });
-  if (!account) redirect("/portal");
+  if (!account) redirect(portalHref("/"));
 
   const ticket = await db.supportTicket.create({
     data: {
@@ -44,7 +45,7 @@ export async function createTicketAction(_prev: TicketFormState, formData: FormD
     select: { id: true },
   });
 
-  redirect(`/portal/support/${ticket.id}`);
+  redirect(portalHref(`/support/${ticket.id}`));
 }
 
 export async function replyTicketAction(formData: FormData): Promise<void> {

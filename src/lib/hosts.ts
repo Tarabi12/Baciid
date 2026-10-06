@@ -105,3 +105,19 @@ export function safeReturnUrl(value: string | null | undefined): string | null {
     return null;
   }
 }
+
+/**
+ * Where to send someone inside the client area / admin, as a URL that works from
+ * any host. "/invoices/x" -> https://account.baciid.com/invoices/x in production,
+ * /portal/invoices/x locally. Use for redirects from server actions, which cannot
+ * follow the middleware's cross-host hop on their own.
+ */
+export function portalHref(path = "/"): string {
+  const p = path.startsWith("/") ? path : `/${path}`;
+  return PORTAL_URL ? new URL(p, PORTAL_URL.origin).toString() : `/portal${p === "/" ? "" : p}`;
+}
+
+export function adminHref(path = "/"): string {
+  const p = path.startsWith("/") ? path : `/${path}`;
+  return ADMIN_URL ? new URL(p, ADMIN_URL.origin).toString() : `/admin${p === "/" ? "" : p}`;
+}
