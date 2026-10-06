@@ -31,7 +31,13 @@ export default async function EmailPage() {
         description="Professional email addresses on your own domain, like you@yourbusiness.so."
         actions={
           sites.length > 0 ? (
-            <Link href={`/portal/support/new?subject=${encodeURIComponent("Create a new mailbox")}`} className={btn("primary")}>
+            <Link
+              href={(() => {
+                const ready = sites.find((x) => x.status === "ACTIVE" && x.hostingProduct?.providerReference);
+                return ready ? `/portal/hosting/${ready.id}?tab=email` : `/portal/support/new?subject=${encodeURIComponent("Create a new mailbox")}`;
+              })()}
+              className={btn("primary")}
+            >
               Create mailbox
             </Link>
           ) : undefined
@@ -81,10 +87,10 @@ export default async function EmailPage() {
                           </Link>
                         ) : (
                           <Link
-                            href={`/portal/support/new?subject=${encodeURIComponent(`New mailbox on ${site.domain ?? name}`)}`}
+                            href={site.provisioned && s.status === "ACTIVE" ? `/portal/hosting/${s.id}?tab=email` : `/portal/support/new?subject=${encodeURIComponent(`New mailbox on ${site.domain ?? name}`)}`}
                             className={btn("secondary", "sm")}
                           >
-                            New mailbox
+                            {site.provisioned && s.status === "ACTIVE" ? "Manage accounts" : "New mailbox"}
                           </Link>
                         )}
                       </Td>

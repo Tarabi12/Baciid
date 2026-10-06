@@ -1,19 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "lucide-react";
 import { auth } from "@/auth";
 import { getOwnedService, planFor, planResources, servicePrice, serviceTitle } from "@/lib/portal/data";
 import { renewServiceAction, requestPlanChangeAction, toggleAutoRenewAction, toggleCancelAction } from "@/lib/portal/service-actions";
 import { hostingPackages, vpsPackages, wordpressPackages } from "@/lib/content/hosting";
 import { formatDate, money, relativeDays } from "@/lib/format";
-import { DetailList, Notice, Panel, btn } from "@/components/dashboard/kit";
+import { DetailList, Notice, Panel, SummaryStrip, TabNav, Table, THead, TBody, Th, Td, btn } from "@/components/dashboard/kit";
+import { Flash } from "@/components/admin/flash";
+import * as api from "@/lib/twentyi/api";
+import { safe } from "@/lib/twentyi/safe";
+import {
+  customerAddDnsAction,
+  customerCreateMailboxAction,
+  customerDeleteDnsAction,
+  customerDeleteMailboxAction,
+  customerSetHttpsAction,
+  customerSetPhpAction,
+} from "@/lib/portal/hosting-actions";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 
 export const metadata: Metadata = { title: "Manage hosting" };
 
-export default async function HostingDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+type Tab = "overview" | "email" | "dns" | "settings";
+
+export default async function HostingDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ tab?: string; flash?: string; ok?: string }>;
+}) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
   const session = await auth();
   if (!session?.user) redirect("/login");
   const service = await getOwnedService(session.user.id, id, "HOSTING");
@@ -22,7 +41,13 @@ export default async function HostingDetailPage({ params }: { params: Promise<{ 
   const t = serviceTitle(service);
   const plan = planFor(service);
   const price = servicePrice(service);
-  const provisioned = Boolean(service.hostingProduct?.providerReference);
+  const packageId = service.hostingProduct?.providerReference ?? null;
+  const provisioned = Boolean(packageId);
+  const manageable = provisioned && service.status === "ACTIVE";
+  const requested = (["email", "dns", "settings"].includes(sp.tab ?? "") ? sp.tab : "overview") as Tab;
+  const tab: Tab = manageable ? requested : "overview";
+  const base = `/portal/hosting/${service.id}`;
+  const domain = service.hostingProduct?.primaryDomain || null;
   const pool = plan?.pool ?? "shared";
   const siblings = pool === "vps" ? vpsPackages : pool === "wordpress" ? wordpressPackages : hostingPackages;
 
@@ -42,14 +67,15 @@ export default async function HostingDetailPage({ params }: { params: Promise<{ 
           </div>
         </div>
         <div className="flex shrink-0 flex-wrap gap-2">
-          {provisioned ? (
-            <Link href={`/portal/support/new?subject=${encodeURIComponent(`Control panel access: ${t.name}`)}`} className={btn("primary")}>
-              Log in to control panel
-            </Link>
-          ) : (
-            <button type="button" disabled className={btn("primary")} title="Available once your hosting is set up">
-              Log in to control panel
-            </button>
+          {domain && manageable && (
+            <a href={`https://${domain}`} target="_blank" rel="noreferrer" className={btn("secondary")}>
+              Visit website <ExternalLink className="size-3.5" />
+            </a>
+          )}
+          {manageable && (
+            <a href="https://webmail.stackmail.com" target="_blank" rel="noreferrer" className={btn("primary")}>
+              Open webmail <ExternalLink className="size-3.5" />
+            </a>
           )}
         </div>
       </div>
@@ -62,6 +88,26 @@ export default async function HostingDetailPage({ params }: { params: Promise<{ 
         </div>
       )}
 
+      <Flash flash={sp.flash} ok={sp.ok} />
+
+      {manageable && (
+        <TabNav
+          tabs={[
+            { label: "Overview", href: base, active: tab === "overview" },
+            { label: "Email accounts", href: `${base}?tab=email`, active: tab === "email" },
+            { label: "DNS", href: `${base}?tab=dns`, active: tab === "dns" },
+            { label: "Settings", href: `${base}?tab=settings`, active: tab === "settings" },
+          ]}
+        />
+      )}
+
+      {tab === "email" && packageId && <EmailTab serviceId={service.id} packageId={packageId} />}
+      {tab === "dns" && packageId && <DnsTab serviceId={service.id} packageId={packageId} />}
+      {tab === "settings" && packageId && <SettingsTab serviceId={service.id} packageId={packageId} />}
+
+      {tab === "overview" && manageable && packageId && <UsageStrip packageId={packageId} />}
+
+      {tab === "overview" && (
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-6">
           <Panel title="Plan & billing">
@@ -91,7 +137,7 @@ export default async function HostingDetailPage({ params }: { params: Promise<{ 
               <p className="text-sm text-muted-foreground">Plan limits are available from our team.</p>
             )}
             <p className="mt-3 text-[12px] text-muted-foreground">
-              {provisioned ? "Live usage figures are available in your control panel." : "Usage figures appear once the server is live."}
+              {provisioned ? "Live usage is shown at the top of this page." : "Usage figures appear once the server is live."}
             </p>
           </Panel>
 
@@ -194,6 +240,270 @@ export default async function HostingDetailPage({ params }: { params: Promise<{ 
           </Panel>
         </div>
       </div>
+      )}
     </>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Self-service tabs (data from 20i, scoped to this customer's package) */
+/* ------------------------------------------------------------------ */
+
+const field =
+  "h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-plum-600 focus:ring-2 focus:ring-plum-600/15";
+
+function mb(n?: number) {
+  if (n == null) return "—";
+  return n >= 1024 ? `${(n / 1024).toFixed(2)} GB` : `${n < 1 ? n.toFixed(2) : n.toFixed(0)} MB`;
+}
+
+async function UsageStrip({ packageId }: { packageId: string }) {
+  const usage = await safe(() => api.getUsage(packageId));
+  if (usage.error || !usage.data) return null;
+  const u = usage.data;
+  return (
+    <div className="mb-6">
+      <SummaryStrip
+        items={[
+          { label: "Disk used", value: mb(u.DiskMb) },
+          { label: "Bandwidth this month", value: mb((u.Bandwidth?.MbOut ?? 0) + (u.Bandwidth?.MbIn ?? 0)), sub: `${u.Bandwidth?.Hits ?? 0} visits` },
+          { label: "Databases", value: u.MySqlDatabases ?? 0 },
+          { label: "Domains & aliases", value: u.ServerAliases ?? 0 },
+        ]}
+      />
+    </div>
+  );
+}
+
+async function EmailTab({ serviceId, packageId }: { serviceId: string; packageId: string }) {
+  const email = await safe(() => api.getEmail(packageId));
+  if (email.error) {
+    return (
+      <Notice tone="danger" title="We couldn't load your email accounts">
+        Please try again in a moment. If it keeps happening, contact support.
+      </Notice>
+    );
+  }
+  const domains = Object.entries(email.data ?? {});
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+      <div className="space-y-6">
+        {domains.map(([domain, e]) => (
+          <Panel key={domain} title={`@${domain}`} description={`${e.mailbox.length} email account${e.mailbox.length === 1 ? "" : "s"}`} flush>
+            {e.mailbox.length === 0 ? (
+              <p className="px-5 py-5 text-sm text-muted-foreground">No email accounts yet. Create your first one below, for example info@{domain}.</p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {e.mailbox.map((m) => (
+                  <li key={m.id} className="flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="font-mono text-[13px] text-foreground">
+                      {m.local}@{domain}
+                    </span>
+                    <form action={customerDeleteMailboxAction} className="flex items-center gap-3">
+                      <input type="hidden" name="serviceId" value={serviceId} />
+                      <input type="hidden" name="emailDomainId" value={e.domain?.id ?? domain} />
+                      <input type="hidden" name="mailboxId" value={m.id} />
+                      <input type="hidden" name="address" value={`${m.local}@${domain}`} />
+                      <label className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+                        <input type="checkbox" name="confirm" value="yes" className="size-3.5 accent-red-600" /> Confirm
+                      </label>
+                      <button className={btn("ghost", "sm", "text-red-600 dark:text-red-400")}>Delete</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={customerCreateMailboxAction} className="grid gap-3 border-t border-border p-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+              <input type="hidden" name="serviceId" value={serviceId} />
+              <input type="hidden" name="emailDomainId" value={e.domain?.id ?? domain} />
+              <input type="hidden" name="domain" value={domain} />
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                New email address
+                <div className="mt-1 flex items-center gap-1.5">
+                  <input name="local" required placeholder="info" autoComplete="off" className={`${field} font-mono`} />
+                  <span className="shrink-0 font-mono text-[12px] text-muted-foreground">@{domain}</span>
+                </div>
+              </label>
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                Password
+                <input
+                  name="password"
+                  type="password"
+                  required
+                  minLength={10}
+                  autoComplete="new-password"
+                  placeholder="10+ characters, letters and numbers"
+                  className={`${field} mt-1`}
+                />
+              </label>
+              <button className={btn("primary", "md", "h-10")}>Create</button>
+            </form>
+          </Panel>
+        ))}
+        {domains.length === 0 && (
+          <Notice tone="info" title="Email isn't set up on this hosting yet">
+            Contact support and our team will enable email for your domain.
+          </Notice>
+        )}
+      </div>
+
+      <div className="space-y-6">
+        <Panel title="Read your email">
+          <p className="text-sm text-muted-foreground">Sign in with your full email address and its password.</p>
+          <a href="https://webmail.stackmail.com" target="_blank" rel="noreferrer" className={btn("primary", "sm", "mt-3")}>
+            Open webmail <ExternalLink className="size-3.5" />
+          </a>
+        </Panel>
+        <Panel title="Phone and Outlook settings">
+          <DetailList
+            columns={1}
+            items={[
+              { label: "Incoming (IMAP)", value: <span className="font-mono text-[12px]">imap.stackmail.com · port 993 · SSL</span> },
+              { label: "Outgoing (SMTP)", value: <span className="font-mono text-[12px]">smtp.stackmail.com · port 465 · SSL</span> },
+              { label: "Username", value: "Your full email address" },
+            ]}
+          />
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
+function recordValue(r: api.DnsRecord) {
+  if (r.type === "MX") return `${r.pri ?? ""} ${r.target ?? ""}`.trim();
+  return String(r.ip ?? r.ipv6 ?? r.target ?? r.txt ?? "");
+}
+
+async function DnsTab({ serviceId, packageId }: { serviceId: string; packageId: string }) {
+  const dns = await safe(() => api.getDns(packageId));
+  if (dns.error) {
+    return (
+      <Notice tone="danger" title="We couldn't load your DNS records">
+        Please try again in a moment. If it keeps happening, contact support.
+      </Notice>
+    );
+  }
+  const zones = Object.entries(dns.data ?? {});
+
+  return (
+    <div className="space-y-6">
+      <Notice tone="info" title="Change DNS carefully">
+        These records point your domain to your website and email. They apply when your domain uses our nameservers, and changes can take up to an hour.
+      </Notice>
+
+      {zones.map(([zone, records]) => {
+        const visible = records.filter((r) => r.type !== "SOA");
+        return (
+          <Panel key={zone} title={zone} description={`${visible.length} records`} flush>
+            <form action={customerAddDnsAction} className="grid gap-3 border-b border-border p-5 sm:grid-cols-[100px_1fr_1.4fr_80px_auto] sm:items-end">
+              <input type="hidden" name="serviceId" value={serviceId} />
+              <input type="hidden" name="zone" value={zone} />
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                Type
+                <select name="type" className={`${field} mt-1`}>
+                  {["A", "AAAA", "CNAME", "MX", "TXT"].map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                Name
+                <input name="host" placeholder="@ or www" className={`${field} mt-1 font-mono`} />
+              </label>
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                Value
+                <input name="value" required placeholder="IP address, hostname or text" className={`${field} mt-1 font-mono`} />
+              </label>
+              <label className="block text-[12px] font-medium text-muted-foreground">
+                Priority
+                <input name="pri" type="number" defaultValue={10} className={`${field} mt-1`} />
+              </label>
+              <button className={btn("primary", "md", "h-10")}>Add record</button>
+            </form>
+            <Table>
+              <THead>
+                <tr>
+                  <Th>Type</Th>
+                  <Th>Name</Th>
+                  <Th>Value</Th>
+                  <Th className="text-right">
+                    <span className="sr-only">Delete</span>
+                  </Th>
+                </tr>
+              </THead>
+              <TBody>
+                {visible.map((r, i) => (
+                  <tr key={`${r.ref ?? "sys"}-${i}`}>
+                    <Td>
+                      <span className="inline-flex min-w-12 justify-center rounded border border-border bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] font-medium">
+                        {r.type}
+                      </span>
+                    </Td>
+                    <Td className="font-mono text-[12px] text-foreground">{r.host}</Td>
+                    <Td className="max-w-[340px] break-all font-mono text-[12px] text-muted-foreground">{recordValue(r)}</Td>
+                    <Td className="text-right">
+                      {r.ref != null ? (
+                        <form action={customerDeleteDnsAction}>
+                          <input type="hidden" name="serviceId" value={serviceId} />
+                          <input type="hidden" name="ref" value={String(r.ref)} />
+                          <input type="hidden" name="label" value={`${r.type} record for ${r.host}`} />
+                          <button className={btn("ghost", "sm", "text-red-600 dark:text-red-400")}>Delete</button>
+                        </form>
+                      ) : (
+                        <span className="text-[11px] text-muted-foreground">Managed</span>
+                      )}
+                    </Td>
+                  </tr>
+                ))}
+              </TBody>
+            </Table>
+          </Panel>
+        );
+      })}
+    </div>
+  );
+}
+
+async function SettingsTab({ serviceId, packageId }: { serviceId: string; packageId: string }) {
+  const [php, https] = await Promise.all([safe(() => api.getPhpVersion(packageId)), safe(() => api.getForceSsl(packageId))]);
+  const phpLabel = (v?: string | null) => (v ? v.replace("php", "").replace(/^(\d)(\d)$/, "$1.$2") : "—");
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-2">
+      <Panel
+        title="Always use HTTPS"
+        description={https.data ? "On — visitors are always sent to the secure https:// address." : "Off — your site also loads over plain http://."}
+      >
+        <form action={customerSetHttpsAction}>
+          <input type="hidden" name="serviceId" value={serviceId} />
+          <input type="hidden" name="value" value={https.data ? "0" : "1"} />
+          <button className={btn(https.data ? "secondary" : "primary")}>{https.data ? "Turn off" : "Turn on"}</button>
+        </form>
+      </Panel>
+
+      <Panel title="PHP version" description={`Currently PHP ${phpLabel(php.data)}. Newer versions are faster and more secure; check your site after changing.`}>
+        <form action={customerSetPhpAction} className="flex gap-2">
+          <input type="hidden" name="serviceId" value={serviceId} />
+          <select name="version" defaultValue={php.data ?? "php82"} className={field}>
+            {api.PHP_VERSIONS.map((v) => (
+              <option key={v} value={v}>
+                PHP {phpLabel(v)}
+              </option>
+            ))}
+          </select>
+          <button className={btn("secondary", "md", "h-10")}>Apply</button>
+        </form>
+      </Panel>
+
+      <div className="lg:col-span-2">
+        <Panel title="Need something else?">
+          <p className="text-sm text-muted-foreground">For file uploads, databases, WordPress installs or backups, our team will set it up for you.</p>
+          <Link href={`/portal/support/new?subject=${encodeURIComponent("Hosting help")}`} className={btn("secondary", "sm", "mt-3")}>
+            Ask our team
+          </Link>
+        </Panel>
+      </div>
+    </div>
   );
 }

@@ -77,14 +77,10 @@ export default async function WebsitesPage() {
                             Visit site
                           </a>
                         )}
-                        {site.provisioned ? (
-                          <Link href={`/portal/support/new?subject=${encodeURIComponent(`Control panel access: ${address}`)}`} className={btn("secondary", "sm")}>
-                            Control panel
+                        {site.provisioned && s.status === "ACTIVE" && (
+                          <Link href={`/portal/hosting/${s.id}?tab=email`} className={btn("secondary", "sm")}>
+                            Email accounts
                           </Link>
-                        ) : (
-                          <button type="button" disabled title="Available once the site is set up" className={btn("secondary", "sm")}>
-                            Control panel
-                          </button>
                         )}
                         <Link href={`/portal/hosting/${s.id}`} className={btn("primary", "sm")}>
                           Manage
