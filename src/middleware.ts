@@ -1,5 +1,5 @@
-import NextAuth from "next-auth";
-import { NextResponse } from "next/server";
+import NextAuth, { type NextAuthRequest } from "next-auth";
+import { NextResponse, type NextFetchEvent, type NextRequest } from "next/server";
 import { authConfig } from "@/auth.config";
 import { canAccessAdmin } from "@/lib/auth/roles";
 import {
@@ -30,8 +30,8 @@ function loginRedirect(base: URL, returnTo: string) {
  *    the admin at the manage host by rewriting to /portal and /admin, and
  *    redirects the old baciid.com/portal and /admin URLs there.
  */
-export default auth((req) => {
-  const { pathname, search } = req.nextUrl;
+function route(req: NextAuthRequest, original: URL) {
+  const { pathname, search } = original;
   const signedIn = Boolean(req.auth?.user);
   const role = req.auth?.user?.role;
 
@@ -40,8 +40,8 @@ export default auth((req) => {
     const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
     const inPortal = pathname === "/portal" || pathname.startsWith("/portal/");
     if ((inAdmin && !(signedIn && canAccessAdmin(role))) || (inPortal && !signedIn)) {
-      const login = new URL("/login", req.nextUrl.origin);
-      login.searchParams.set("callbackUrl", req.nextUrl.href);
+      const login = new URL("/login", original.origin);
+      login.searchParams.set("callbackUrl", original.href);
       return NextResponse.redirect(login);
     }
     return NextResponse.next();
@@ -74,10 +74,20 @@ export default auth((req) => {
   if (!signedIn) return loginRedirect(base, here);
   if (area === "admin" && !canAccessAdmin(role)) return redirectTo(PORTAL_URL, "/");
 
-  const target = req.nextUrl.clone();
+  // Rewrite against the ORIGINAL request URL. Auth.js swaps the request origin
+  // for NEXTAUTH_URL; a rewrite to another origin makes Next.js proxy the
+  // request out to that site instead of rendering /admin or /portal here.
+  const target = new URL(original.href);
   target.pathname = `/${area}${pathname === "/" ? "" : pathname}`;
   return NextResponse.rewrite(target);
-});
+}
+
+export default function middleware(req: NextRequest, event: NextFetchEvent) {
+  const original = new URL(req.nextUrl.href);
+  // The auth() wrapper is typed for route handlers too; at runtime it receives (request, event).
+  const handler = auth((authReq) => route(authReq, original)) as unknown as (r: NextRequest, e: NextFetchEvent) => Promise<Response>;
+  return handler(req, event);
+}
 
 export const config = {
   // Everything except Next internals and files with an extension (images, fonts, robots.txt…).
