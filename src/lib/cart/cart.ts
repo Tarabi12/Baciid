@@ -1,4 +1,6 @@
 import { cookies } from "next/headers";
+import { sharedCookieDomain } from "@/lib/hosts";
+import { hostingPackages, vpsPackages, wordpressPackages, domainYearlyPrice } from "@/lib/content/hosting";
 
 export type CartItemKind = "HOSTING" | "DOMAIN";
 
@@ -21,7 +23,8 @@ export async function getCart(): Promise<CartItem[]> {
     const raw = (await cookies()).get(COOKIE)?.value;
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as CartItem[]) : [];
+    // Always show catalogue prices, whatever the cookie says.
+    return Array.isArray(parsed) ? repriceCart(parsed as CartItem[]) : [];
   } catch {
     return [];
   }
@@ -30,8 +33,11 @@ export async function getCart(): Promise<CartItem[]> {
 /** Write the cart cookie. Only callable inside a Server Action / Route Handler. */
 export async function writeCart(items: CartItem[]): Promise<void> {
   const store = await cookies();
+  // Shared across baciid.com and its subdomains in production, so the cart
+  // follows the customer from the website to the client area and back.
+  const domain = sharedCookieDomain();
   if (items.length === 0) {
-    store.delete(COOKIE);
+    store.set(COOKIE, "", { path: "/", maxAge: 0, ...(domain ? { domain } : {}) });
     return;
   }
   store.set(COOKIE, JSON.stringify(items), {
@@ -39,6 +45,32 @@ export async function writeCart(items: CartItem[]): Promise<void> {
     sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 24 * 30,
+    ...(domain ? { domain, secure: true } : {}),
+  });
+}
+
+const ALL_PLANS = [...hostingPackages, ...vpsPackages, ...wordpressPackages];
+
+/**
+ * The authoritative price for a cart line, from the catalogue — never from the
+ * cookie, which the customer can edit. Returns null for unknown items.
+ */
+export function catalogPriceCents(item: Pick<CartItem, "kind" | "ref">): number | null {
+  if (item.kind === "HOSTING") {
+    const plan = ALL_PLANS.find((p) => p.id === item.ref);
+    return plan ? plan.priceYearly * 100 : null;
+  }
+  const domain = item.ref.toLowerCase();
+  const dot = domain.indexOf(".");
+  if (!/^[a-z0-9-]+\.[a-z.]{2,}$/.test(domain) || dot < 1) return null;
+  return Math.round(domainYearlyPrice(domain.slice(dot)) * 100);
+}
+
+/** Cart lines re-priced from the catalogue; unknown lines are dropped. Quantity is always 1. */
+export function repriceCart(items: CartItem[]): CartItem[] {
+  return items.flatMap((i) => {
+    const price = catalogPriceCents(i);
+    return price == null ? [] : [{ ...i, priceCents: price, qty: 1, billingCycle: "YEARLY" as const }];
   });
 }
 

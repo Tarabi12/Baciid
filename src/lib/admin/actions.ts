@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAccessAdmin, isSuperAdmin } from "@/lib/auth/roles";
 import { sendMail, paymentConfirmedEmail, ticketReplyEmail } from "@/lib/email";
+import { autoProvisionOrder } from "@/lib/twentyi/provision";
 
 function addRenewal(from: Date, cycle: "MONTHLY" | "YEARLY"): Date {
   const d = new Date(from);
@@ -105,10 +106,19 @@ export async function markOrderPaidAction(formData: FormData): Promise<void> {
     });
   });
 
+  // Create hosting on 20i straight away where possible; the rest waits in
+  // Infrastructure → Provisioning. Never let a provider error undo the payment.
+  try {
+    await autoProvisionOrder(order.id, session.user.id);
+  } catch (e) {
+    console.error("[provision] auto-provision failed:", (e as Error).message);
+  }
+
   const email = order.account.user.email;
   if (email) await sendMail(paymentConfirmedEmail({ to: email, orderNumber: order.number }));
 
   revalidatePath(`/admin/orders/${order.id}`);
+  revalidatePath("/admin/infrastructure", "layout");
   revalidatePath("/admin/orders");
   revalidatePath("/admin/invoices");
 }

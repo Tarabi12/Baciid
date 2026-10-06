@@ -20,11 +20,11 @@ export default async function InfraDomainsPage() {
       {toRegister.length > 0 && (
         <Panel
           title="Sold but not registered at 20i"
-          description="Domains customers paid for that aren't in the 20i account yet. Register them at 20i, then they'll move to the list below."
+          description="Domains customers paid for that aren't in the 20i account yet. Register each one; it then moves to the list below."
           actions={
-            <a href="https://my.20i.com" target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
-              Register at 20i
-            </a>
+            <Link href="/admin/infrastructure/domains/register" className={btn("secondary", "sm")}>
+              Register a domain
+            </Link>
           }
           flush
         >
@@ -34,6 +34,9 @@ export default async function InfraDomainsPage() {
                 <Th>Domain</Th>
                 <Th>Customer</Th>
                 <Th className="hidden sm:table-cell">Ordered</Th>
+                <Th className="text-right">
+                  <span className="sr-only">Register</span>
+                </Th>
               </tr>
             </THead>
             <TBody>
@@ -46,6 +49,11 @@ export default async function InfraDomainsPage() {
                     </Link>
                   </Td>
                   <Td className="hidden text-muted-foreground sm:table-cell">{formatDate(s.createdAt)}</Td>
+                  <Td className="text-right">
+                    <Link href={`/admin/infrastructure/domains/register?service=${s.id}`} className={btn("primary", "sm")}>
+                      Register
+                    </Link>
+                  </Td>
                 </tr>
               ))}
             </TBody>

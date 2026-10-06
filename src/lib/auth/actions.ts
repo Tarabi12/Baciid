@@ -6,7 +6,7 @@ import { signIn, signOut } from "@/auth";
 import { db } from "@/lib/db";
 import { hashPassword } from "@/lib/auth/password";
 import { canAccessAdmin } from "@/lib/auth/roles";
-import { MAIN_URL } from "@/lib/hosts";
+import { MAIN_URL, safeReturnUrl } from "@/lib/hosts";
 
 export type AuthState = { error?: string } | undefined;
 
@@ -38,7 +38,8 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     throw error;
   }
 
-  redirect(await destinationFor(email));
+  // Return to where the customer was (e.g. checkout), but only on our own sites.
+  redirect(safeReturnUrl(String(formData.get("callbackUrl") ?? "")) ?? (await destinationFor(email)));
 }
 
 export async function registerAction(_prev: AuthState, formData: FormData): Promise<AuthState> {

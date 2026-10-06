@@ -1,4 +1,5 @@
 import type { NextAuthConfig } from "next-auth";
+import { sharedCookieDomain } from "@/lib/hosts";
 
 /**
  * Edge-safe auth configuration shared by the middleware and the full auth
@@ -15,17 +16,6 @@ import type { NextAuthConfig } from "next-auth";
 // the edge middleware. A runtime-only variable can be missing in the middleware
 // sandbox; the two would then read different cookies and redirect forever.
 // The custom cookie name also retires host-only cookies from before subdomains.
-function sharedCookieDomain(): string | undefined {
-  try {
-    const url = new URL(process.env.NEXT_PUBLIC_PORTAL_URL ?? "");
-    const labels = url.hostname.split(".");
-    if (url.protocol !== "https:" || labels.length < 3) return undefined;
-    return "." + labels.slice(1).join(".");
-  } catch {
-    return undefined;
-  }
-}
-
 const cookieDomain = sharedCookieDomain();
 
 export const authConfig = {

@@ -242,3 +242,28 @@ export const PHP_VERSIONS = ["php74", "php80", "php81", "php82", "php83"] as con
 export function isConfigured(): boolean {
   return Boolean(process.env.TWENTYI_BEARER_TOKEN || process.env.TWENTYI_API_KEY || process.env.RESELLER_API_KEY);
 }
+
+export type RegistrantContact = {
+  name: string;
+  organisation?: string;
+  address: string;
+  city: string;
+  sp: string; // state / region
+  pc: string; // postcode
+  cc: string; // ISO country code, e.g. "SO"
+  telephone: string; // +252.617561444
+  email: string;
+};
+
+/** Register a domain at 20i, billed to the reseller balance. */
+export const registerDomain = (input: { name: string; years: number; contact: RegistrantContact; privacy: boolean; nameservers?: string[] }) =>
+  post<unknown>("/reseller/*/addDomain", {
+    name: input.name,
+    years: input.years,
+    contact: input.contact,
+    privacyService: input.privacy,
+    ...(input.nameservers?.length ? { nameservers: input.nameservers } : {}),
+  });
+
+/** Registration periods (years) 20i offers per TLD, e.g. { ".com": [1..10] }. */
+export const getDomainPeriods = () => get<Record<string, number[]>>("/domain-period");

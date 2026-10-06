@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ArrowLeft, CreditCard, Globe, LifeBuoy, Server, ShieldCheck } from "lucide-react";
 import { auth } from "@/auth";
 import { canAccessAdmin } from "@/lib/auth/roles";
-import { ADMIN_URL, siteHref } from "@/lib/hosts";
+import { ADMIN_URL, safeReturnUrl, siteHref } from "@/lib/hosts";
 import { site } from "@/lib/site";
 import { LoginForm } from "@/components/auth/auth-forms";
 import { LogoMark } from "@/components/ui/logo";
@@ -43,12 +43,12 @@ const clientFeatures = [
 ];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ callbackUrl?: string }> }) {
-  const session = await auth();
+  const [session, { callbackUrl }, h] = await Promise.all([auth(), searchParams, headers()]);
+  const returnTo = safeReturnUrl(callbackUrl);
   if (session?.user) {
-    redirect(canAccessAdmin(session.user.role) ? "/admin" : "/portal");
+    redirect(returnTo ?? (canAccessAdmin(session.user.role) ? "/admin" : "/portal"));
   }
 
-  const [{ callbackUrl }, h] = await Promise.all([searchParams, headers()]);
   const host = (h.get("x-forwarded-host") ?? h.get("host") ?? "").toLowerCase();
   const isAdmin = (ADMIN_URL && host === ADMIN_URL.host) || /\/admin(\/|$|%2F)/i.test(callbackUrl ?? "");
   const year = new Date().getFullYear();
@@ -78,7 +78,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <h1 className="mt-5 text-xl font-semibold tracking-tight">Staff sign in</h1>
                 <p className="mt-1 text-sm text-white/55">Baciid Manage is for team members only.</p>
                 <div className="mt-7">
-                  <LoginForm variant="admin" />
+                  <LoginForm variant="admin" callbackUrl={returnTo ?? undefined} />
                 </div>
               </div>
               <p className="mt-5 text-center text-[12px] text-white/40">Every sign-in is recorded with its IP address and device.</p>
@@ -110,7 +110,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <h1 className="mt-2 font-display text-[30px] leading-tight text-foreground">Sign in to your account</h1>
               <p className="mt-2 text-sm text-muted-foreground">Manage your websites, domains, invoices and support in one place.</p>
               <div className="mt-8">
-                <LoginForm />
+                <LoginForm callbackUrl={returnTo ?? undefined} />
               </div>
               <p className="mt-8 border-t border-border pt-6 text-sm text-muted-foreground">
                 New to Baciid?{" "}

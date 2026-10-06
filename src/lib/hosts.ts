@@ -73,3 +73,35 @@ export function stripBase(pathname: string, base: string) {
 export function siteHref(path: string) {
   return new URL(path, MAIN_URL).toString();
 }
+
+/**
+ * Cookie domain shared by baciid.com and its subdomains (".baciid.com"), derived
+ * from NEXT_PUBLIC_PORTAL_URL so the server and the edge middleware always agree.
+ * Undefined locally (http / localhost), where host-only cookies are used.
+ */
+export function sharedCookieDomain(): string | undefined {
+  try {
+    const url = new URL(process.env.NEXT_PUBLIC_PORTAL_URL ?? "");
+    const labels = url.hostname.split(".");
+    if (url.protocol !== "https:" || labels.length < 3) return undefined;
+    return "." + labels.slice(1).join(".");
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A post-login destination is only followed if it stays on our own sites:
+ * a relative path, or an absolute URL on the main, portal or admin origin.
+ */
+export function safeReturnUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (value.startsWith("/") && !value.startsWith("//")) return value;
+  try {
+    const u = new URL(value);
+    const allowed = [MAIN_URL, PORTAL_URL, ADMIN_URL].filter(Boolean).map((x) => x!.origin);
+    return allowed.includes(u.origin) ? u.toString() : null;
+  } catch {
+    return null;
+  }
+}

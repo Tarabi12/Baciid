@@ -335,3 +335,55 @@ export async function savePlanMapAction(formData: FormData): Promise<void> {
     fn: () => db.cmsContent.upsert({ where: { key: PLAN_MAP_KEY }, update: { value: map }, create: { key: PLAN_MAP_KEY, value: map } }),
   });
 }
+
+/* ------------------------------ Domain registration ------------------------------ */
+
+export async function registerDomainAction(formData: FormData): Promise<void> {
+  const user = await requireStaff(true);
+  const serviceId = String(formData.get("serviceId") ?? "");
+  const domain = String(formData.get("domain") ?? "").trim().toLowerCase();
+  const years = Math.min(10, Math.max(1, Number(formData.get("years") ?? 1)));
+  const formPath = `${BASE}/domains/register?service=${serviceId}`;
+  const str = (k: string) => String(formData.get(k) ?? "").trim();
+
+  const contact = {
+    name: str("name"),
+    organisation: str("organisation") || undefined,
+    address: str("address"),
+    city: str("city"),
+    sp: str("sp"),
+    pc: str("pc") || "00000",
+    cc: str("cc").toUpperCase(),
+    telephone: str("telephone"),
+    email: str("email"),
+  };
+  if (!DOMAIN_RE.test(domain)) back(formPath, false, "That domain name isn't valid.");
+  if (!contact.name || !contact.address || !contact.city || !contact.email) back(formPath, false, "Fill in the registrant's name, address, city and email.");
+  if (!/^[A-Z]{2}$/.test(contact.cc)) back(formPath, false, "Use a two-letter country code, e.g. SO.");
+  if (!/^\+\d{1,3}\.\d{4,14}$/.test(contact.telephone)) back(formPath, false, "Phone must look like +252.617561444");
+
+  const nameservers = str("nameservers")
+    .split(/[\s,]+/)
+    .map((n) => n.toLowerCase())
+    .filter(Boolean);
+
+  let failed: string | null = null;
+  try {
+    await api.registerDomain({ name: domain, years, contact, privacy: formData.get("privacy") === "on", nameservers });
+  } catch (e) {
+    failed = e instanceof Error ? e.message : "Unknown error";
+  }
+  await log(user.id, "domain.register", `domain:${domain}`, !failed, failed ?? `Registered ${domain} for ${years} year${years === 1 ? "" : "s"}.`);
+  if (failed) back(formPath, false, failed);
+
+  if (serviceId) {
+    const svc = await db.customerService.findUnique({ where: { id: serviceId }, select: { accountId: true } });
+    if (svc) {
+      await db.notification.create({
+        data: { accountId: svc.accountId, title: `${domain} is registered`, body: "Your domain is now registered in your name." },
+      });
+    }
+  }
+  revalidatePath(BASE, "layout");
+  back(`${BASE}/domains`, true, `${domain} registered at 20i.`);
+}

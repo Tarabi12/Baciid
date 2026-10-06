@@ -11,7 +11,16 @@ function money(cents: number) {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
 }
 
-export default async function CartPage() {
+const notices: Record<string, (d: string) => string> = {
+  taken: (d) => `${d} is already registered, so it can't be added to your cart. Try another name.`,
+  premium: (d) => `${d} is a premium domain with special pricing. Contact us and we'll arrange it for you.`,
+  check: (d) => `We couldn't confirm that ${d} is available right now. Please try again in a minute.`,
+  invalid: () => "That item isn't available any more and was removed from your cart.",
+};
+
+export default async function CartPage({ searchParams }: { searchParams: Promise<{ notice?: string; domain?: string }> }) {
+  const { notice, domain } = await searchParams;
+  const message = notice && notices[notice] ? notices[notice](domain ?? "This domain") : null;
   const items = await getCart();
   const total = cartTotalCents(items);
 
@@ -19,6 +28,11 @@ export default async function CartPage() {
     <section className="mx-auto w-full max-w-4xl px-4 py-16 sm:px-6 lg:px-8">
       <h1 className="font-display text-3xl font-bold text-foreground sm:text-4xl">Your cart</h1>
       <p className="mt-2 text-muted-foreground">Review your selection before checkout.</p>
+      {message && (
+        <p role="alert" className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300">
+          {message}
+        </p>
+      )}
 
       {items.length === 0 ? (
         <div className="mt-10 rounded-2xl border border-dashed border-border bg-surface-muted p-12 text-center">

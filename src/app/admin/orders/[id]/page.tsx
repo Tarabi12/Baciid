@@ -24,7 +24,12 @@ async function getOrder(id: string) {
       select: {
         id: true, number: true, status: true, total: true, currency: true, createdAt: true,
         account: { select: { id: true, user: { select: { name: true, email: true } } } },
-        items: { select: { id: true, description: true, type: true, quantity: true, total: true, billingCycle: true } },
+        items: {
+          select: {
+            id: true, description: true, type: true, quantity: true, total: true, billingCycle: true, reference: true,
+            service: { select: { id: true, type: true, label: true, hostingProduct: { select: { providerReference: true, primaryDomain: true } } } },
+          },
+        },
         invoice: { select: { id: true, number: true, status: true, paidAt: true } },
         payments: { select: { provider: true, providerRef: true, status: true }, orderBy: { createdAt: "desc" }, take: 1 },
       },
@@ -124,10 +129,45 @@ export default async function AdminOrderDetailPage({ params }: { params: Promise
         </div>
         {!paid && (
           <p className="mt-3 text-xs text-muted-foreground">
-            Approving confirms the {method?.name ?? "manual"} payment, activates the customer&apos;s services, and marks the invoice paid.
+            Approving confirms the {method?.name ?? "manual"} payment, activates the customer&apos;s services, marks the invoice paid, and creates the
+            hosting on 20i when its plan is mapped (Infrastructure → Plan mapping).
           </p>
         )}
       </div>
+
+      {paid && order.items.some((i) => i.service) && (
+        <div className="mt-6 rounded-2xl border border-border bg-surface p-6">
+          <h2 className="font-display text-lg font-semibold text-foreground">Delivery</h2>
+          <ul className="mt-4 divide-y divide-border">
+            {order.items
+              .filter((i) => i.service)
+              .map((i) => {
+                const svc = i.service!;
+                const pkg = svc.hostingProduct?.providerReference;
+                return (
+                  <li key={i.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="text-sm text-foreground">{svc.label}</span>
+                    {svc.type === "HOSTING" ? (
+                      pkg ? (
+                        <Link href={`/admin/infrastructure/packages/${pkg}`} className="text-sm font-medium text-emerald-600 hover:underline dark:text-emerald-400">
+                          On 20i · #{pkg}{svc.hostingProduct?.primaryDomain ? ` · ${svc.hostingProduct.primaryDomain}` : ""}
+                        </Link>
+                      ) : (
+                        <Link href={`/admin/infrastructure/packages/new?service=${svc.id}`} className="text-sm font-medium text-amber-600 hover:underline dark:text-amber-400">
+                          Waiting for 20i — provision now
+                        </Link>
+                      )
+                    ) : (
+                      <Link href="/admin/infrastructure/domains" className="text-sm font-medium text-plum-700 hover:underline">
+                        Register at 20i
+                      </Link>
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

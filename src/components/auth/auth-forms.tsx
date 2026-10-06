@@ -41,11 +41,12 @@ const loginStyles: Record<LoginVariant, { label: string; input: string; link: st
   },
 };
 
-export function LoginForm({ variant = "client" }: { variant?: LoginVariant }) {
+export function LoginForm({ variant = "client", callbackUrl }: { variant?: LoginVariant; callbackUrl?: string }) {
   const [state, action, pending] = useActionState(loginAction, undefined);
   const st = loginStyles[variant];
   return (
     <form action={action} className="space-y-5">
+      {callbackUrl && <input type="hidden" name="callbackUrl" value={callbackUrl} />}
       {state?.error && (
         <p className={st.error} role="alert">
           {state.error}

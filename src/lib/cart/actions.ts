@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
-import { getCart, writeCart, cartTotalCents, type CartItem } from "@/lib/cart/cart";
+import { getCart, writeCart, cartTotalCents, repriceCart, type CartItem } from "@/lib/cart/cart";
+import { searchDomains } from "@/lib/services/domains";
 import { hostingPackages, vpsPackages, wordpressPackages, domainYearlyPrice } from "@/lib/content/hosting";
 import { getPaymentMethod } from "@/lib/content/payments";
 import { sendMail, orderPlacedEmail } from "@/lib/email";
@@ -43,6 +44,20 @@ export async function addHostingToCartAction(formData: FormData): Promise<void> 
   redirect("/cart");
 }
 
+/** Live availability for one domain at the registrar. "error" when it can't be checked. */
+async function domainAvailability(domain: string): Promise<"available" | "unavailable" | "premium" | "error"> {
+  try {
+    const tld = domain.slice(domain.indexOf("."));
+    const result = await searchDomains(domain, [tld]);
+    const match = [result.exact, ...result.suggestions].find((r) => r?.domain === domain);
+    return match ? match.status : "error";
+  } catch {
+    return "error";
+  }
+}
+
+const cartNotice = (notice: string, domain: string) => `/cart?notice=${notice}&domain=${encodeURIComponent(domain)}`;
+
 export async function addDomainToCartAction(formData: FormData): Promise<void> {
   const domain = String(formData.get("domain") ?? "").trim().toLowerCase();
   const tld = String(formData.get("tld") ?? "").trim().toLowerCase();
@@ -50,6 +65,12 @@ export async function addDomainToCartAction(formData: FormData): Promise<void> {
   if (!/^[a-z0-9-]+\.[a-z.]{2,}$/.test(domain) || !tld.startsWith(".")) {
     redirect("/cloud/domains");
   }
+
+  // Re-check with the registrar: never trust the availability shown in the browser.
+  const status = await domainAvailability(domain);
+  if (status === "unavailable") redirect(cartNotice("taken", domain));
+  if (status === "premium") redirect(cartNotice("premium", domain));
+  if (status === "error") redirect(cartNotice("check", domain));
 
   const priceCents = Math.round(domainYearlyPrice(tld) * 100);
 
@@ -95,8 +116,17 @@ export async function placeOrderAction(formData: FormData): Promise<void> {
   const method = String(formData.get("method") ?? "");
   if (!PAYMENT_METHOD_IDS.includes(method)) redirect("/checkout?error=method");
 
-  const items = await getCart();
+  // Prices come from the catalogue (getCart re-prices); domains are re-checked
+  // with the registrar so we never sell a name that was registered meanwhile.
+  const items = repriceCart(await getCart());
   if (items.length === 0) redirect("/cart");
+  for (const item of items.filter((i) => i.kind === "DOMAIN")) {
+    const status = await domainAvailability(item.ref);
+    if (status !== "available") {
+      if (status === "unavailable" || status === "premium") await writeCart(items.filter((i) => i.id !== item.id));
+      redirect(cartNotice(status === "unavailable" ? "taken" : status === "premium" ? "premium" : "check", item.ref));
+    }
+  }
 
   const account = await db.customerAccount.findUnique({
     where: { userId: session.user.id },
