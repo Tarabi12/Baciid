@@ -18,7 +18,8 @@ permissions:
 
 env:
   VPS_HOST: 66.29.134.130
-  VPS_USER: root
+  # The app user (not root). Its key can only run deploy/deploy.sh; see deploy/server-setup.sh.
+  VPS_USER: baciid
 
 jobs:
   deploy:
