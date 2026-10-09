@@ -10,6 +10,23 @@ set -euo pipefail
 main() {
   cd /var/www/baciid
 
+  # GitHub Actions connects with "deploy github": print collapsible log sections
+  # and the time each stage took. Run by hand, the output stays plain.
+  local gh=0 t0="" started
+  [[ "${SSH_ORIGINAL_COMMAND:-}" == *github* ]] && gh=1
+  started=$(date +%s)
+  end_stage() {
+    [ -n "$t0" ] || return 0
+    echo "    ($(( $(date +%s) - t0 ))s)"
+    if [ "$gh" = 1 ]; then echo "::endgroup::"; fi
+    t0=""
+  }
+  stage() {
+    end_stage
+    t0=$(date +%s)
+    if [ "$gh" = 1 ]; then echo "::group::$1"; else echo "==> $1"; fi
+  }
+
   # One deploy at a time: a second push waits for the first to finish.
   exec 9>/tmp/baciid-deploy.lock
   flock 9
@@ -34,7 +51,7 @@ main() {
     fi
   fi
 
-  echo "==> Updating code"
+  stage "Update code from GitHub"
   local before after
   before=$(git rev-parse HEAD)
   git fetch --quiet origin main
@@ -43,32 +60,34 @@ main() {
   echo "    ${before:0:7} -> ${after:0:7}"
   git log --oneline -1
 
-  echo "==> Installing dependencies"
+  stage "Install dependencies"
   npm ci --no-audit --no-fund
 
-  echo "==> Applying any new database migrations"
+  stage "Database migrations"
   npx prisma migrate deploy
 
-  echo "==> Building"
+  stage "Build"
   npm run build
 
-  echo "==> Restarting app"
+  stage "Restart app"
   pm2 restart baciid --update-env
 
-  echo "==> Health check"
+  stage "Health check"
   local code=000
   for _ in $(seq 1 20); do
     code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:3000/ || true)
     [ "$code" = "200" ] && break
     sleep 2
   done
+  end_stage
   if [ "$code" != "200" ]; then
+    if [ "$gh" = 1 ]; then echo "::error::App did not respond with 200 (got $code)"; fi
     echo "!! App did not respond with 200 (got $code). Recent logs:"
     pm2 logs baciid --lines 40 --nostream || true
     exit 1
   fi
 
-  echo "Done. https://baciid.com is running ${after:0:7}"
+  echo "Done in $(( $(date +%s) - started ))s. https://baciid.com is running ${after:0:7} (was ${before:0:7})"
 }
 
 main "$@"

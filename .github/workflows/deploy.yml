@@ -52,17 +52,23 @@ jobs:
             -o StrictHostKeyChecking=yes \
             -o ServerAliveInterval=30 \
             -o ServerAliveCountMax=10 \
-            "$VPS_USER@$VPS_HOST" deploy
+            "$VPS_USER@$VPS_HOST" "deploy github"
 
       - name: Check the live site
         run: |
-          for i in $(seq 1 10); do
-            code=$(curl -s -o /dev/null -w "%{http_code}" https://baciid.com/ || true)
-            if [ "$code" = "200" ]; then echo "baciid.com is up (200)"; exit 0; fi
-            sleep 3
+          # Every address the server answers for, through Cloudflare.
+          failed=0
+          for url in https://baciid.com/ https://account.baciid.com/login https://manage.baciid.com/login https://webmail.baciid.com/; do
+            code=000
+            for _ in $(seq 1 10); do
+              code=$(curl -s -o /dev/null -w "%{http_code}" -m 15 "$url" || true)
+              [ "$code" = "200" ] && break
+              sleep 3
+            done
+            if [ "$code" = "200" ]; then echo "OK   $url"; else echo "::error::$url returned $code"; failed=1; fi
+            echo "| $url | $code |" >> "$RUNNER_TEMP/sites.md"
           done
-          echo "::error::baciid.com returned $code after deploy"
-          exit 1
+          exit $failed
 
       - name: Summary
         if: always()
@@ -72,9 +78,18 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           {
-            echo "### Deploy $STATUS"
+            if [ "$STATUS" = "success" ]; then echo "### ✅ Deployed to baciid.com"; else echo "### ❌ Deploy $STATUS"; fi
             echo ""
             echo "- Commit: \`${GITHUB_SHA::7}\` — $(printf '%s' "$COMMIT_MSG" | head -n1)"
             echo "- By: $ACTOR"
-            echo "- Site: https://baciid.com"
+            if [ -f "$RUNNER_TEMP/sites.md" ]; then
+              echo ""
+              echo "| Address | Status |"
+              echo "|---|---|"
+              cat "$RUNNER_TEMP/sites.md"
+            fi
+            if [ "$STATUS" != "success" ]; then
+              echo ""
+              echo "Open the red step above to see what failed."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
