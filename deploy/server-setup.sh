@@ -172,7 +172,8 @@ env PATH="$PATH:/usr/bin" pm2 startup systemd -u "$APP_USER" --hp "/home/$APP_US
 
 say "Nginx"
 echo "server_names_hash_bucket_size 64;" > /etc/nginx/conf.d/baciid-hash.conf
-cp "$APP_DIR/deploy/nginx-baciid.conf" /etc/nginx/sites-available/baciid
+# Copy only once: certbot adds the HTTPS lines to this file, and overwriting it drops them.
+[ -f /etc/nginx/sites-available/baciid ] || cp "$APP_DIR/deploy/nginx-baciid.conf" /etc/nginx/sites-available/baciid
 ln -sf /etc/nginx/sites-available/baciid /etc/nginx/sites-enabled/baciid
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
