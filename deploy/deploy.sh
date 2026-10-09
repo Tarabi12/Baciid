@@ -13,6 +13,24 @@ main() {
   exec 9>/tmp/baciid-deploy.lock
   flock 9
 
+  # Keep nginx healthy first: a broken site config stops nginx from starting
+  # after a reboot, which takes the whole site offline.
+  echo "==> Checking the web server"
+  if ! nginx -t >/dev/null 2>&1; then
+    # Long names such as webmail.baciid.com need a bigger server-names hash bucket.
+    sed -i 's/#\s*server_names_hash_bucket_size 64;/server_names_hash_bucket_size 64;/' /etc/nginx/nginx.conf
+  fi
+  if ! nginx -t >/dev/null 2>&1 && [ -L /etc/nginx/sites-enabled/webmail ]; then
+    echo "    webmail config still breaks nginx; disabling it"
+    rm /etc/nginx/sites-enabled/webmail
+  fi
+  if nginx -t >/dev/null 2>&1; then
+    if systemctl is-active --quiet nginx; then systemctl reload nginx; else systemctl restart nginx; fi
+    echo "    nginx OK"
+  else
+    nginx -t || true
+  fi
+
   echo "==> Updating code"
   local before after
   before=$(git rev-parse HEAD)
