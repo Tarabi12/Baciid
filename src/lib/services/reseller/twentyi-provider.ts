@@ -105,7 +105,7 @@ function statusFromCan(can: string): DomainAvailabilityStatus {
  */
 const CACHE_MS = 5 * 60_000;
 const PREMIUM_WAIT_MS = 1_500;
-const FALLBACK_WAIT_MS = 6_000;
+const FALLBACK_WAIT_MS = 3_000;
 const STRICT_WAIT_MS = 20_000;
 
 /** Registry WHOIS servers for the TLDs we search most. */
@@ -137,7 +137,7 @@ function whoisStatus(domain: string, tld: string): Promise<"taken" | "free" | nu
       resolve(v);
     };
     const socket = net.connect(43, server, () => socket.write(domain + "\r\n"));
-    socket.setTimeout(3_000, () => done(null));
+    socket.setTimeout(2_500, () => done(null));
     socket.on("data", (d) => {
       out += d;
       if (out.length > 20_000) done(null);
