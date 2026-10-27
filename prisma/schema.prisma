@@ -473,3 +473,21 @@ model ProviderEvent {
   @@index([createdAt])
   @@index([target])
 }
+
+// One row per page view on the public website (baciid.com), recorded by
+// /api/track. No IP address is stored: `visitor` is a one-way hash of the IP,
+// the browser and the day, so it counts unique visitors per day and can't be
+// traced back to a person. `country` comes from Cloudflare (CF-IPCountry).
+model PageView {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  path      String
+  visitor   String
+  country   String?
+  referrer  String?
+  source    String?
+  device    String?
+  browser   String?
+
+  @@index([createdAt])
+}

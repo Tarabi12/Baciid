@@ -62,7 +62,7 @@ export function TimesheetShowcase() {
                 <span className="w-9" aria-hidden />
               </div>
               <Image
-                src="/timesheet-dashboard-light.png"
+                src="/timesheet-dashboard-light-v2.png"
                 alt="TimeSheet Accountant business dashboard, light theme"
                 width={1917}
                 height={911}
@@ -70,10 +70,10 @@ export function TimesheetShowcase() {
                 sizes="(min-width: 1024px) 1120px, 100vw"
               />
               <Image
-                src="/timesheet-dashboard-dark.png"
+                src="/timesheet-dashboard-dark-v2.png"
                 alt="TimeSheet Accountant business dashboard, dark theme"
                 width={1917}
-                height={907}
+                height={912}
                 className="only-dark-block h-auto w-full"
                 sizes="(min-width: 1024px) 1120px, 100vw"
               />

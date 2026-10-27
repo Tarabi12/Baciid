@@ -4,6 +4,7 @@ import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/site";
 import { SiteChrome } from "@/components/layout/site-chrome";
+import { PageTracker } from "@/components/layout/page-tracker";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { getCmsRaw, getFooterSettings } from "@/lib/cms";
 
@@ -109,6 +110,7 @@ export default async function RootLayout({
         </a>
         <AnnouncementBar message={announcement} />
         <SiteChrome footer={footerSettings}>{children}</SiteChrome>
+        <PageTracker />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}

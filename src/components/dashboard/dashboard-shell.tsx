@@ -7,6 +7,7 @@ import { useAreaPathname } from "./use-area-pathname";
 import {
   AppWindow,
   ArrowLeftRight,
+  BarChart3,
   Bell,
   Briefcase,
   ChevronDown,
@@ -46,6 +47,7 @@ import { siteHref } from "@/lib/hosts";
 /** Icons are passed by key so Server Components can configure navigation. */
 const iconMap = {
   dashboard: LayoutGrid,
+  chart: BarChart3,
   services: Layers,
   websites: AppWindow,
   server: Server,

@@ -257,7 +257,7 @@ export const suggestedTlds = [".com", ".net", ".org", ".co", ".biz", ".so"];
  * the cart. Derived from the tables above, with fallbacks for TLDs that only
  * appear in the suggested list. Replace with real reseller pricing later.
  */
-const DOMAIN_PRICE_FALLBACK: Record<string, number> = { ".biz": 14.98, ".so": 24.98 };
+const DOMAIN_PRICE_FALLBACK: Record<string, number> = { ".biz": 14.98, ".so": 15.0 };
 
 export function domainYearlyPrice(tld: string): number {
   const row = [...genericTlds, ...countryTlds].find((r) => r.tld === tld);

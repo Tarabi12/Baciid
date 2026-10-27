@@ -9,9 +9,10 @@ import type { DomainSearchResult, DnsRecord } from "./reseller";
 export async function searchDomains(
   query: string,
   tlds?: string[],
+  opts?: { strict?: boolean },
 ): Promise<DomainSearchResult> {
   const provider = getResellerProvider();
-  return provider.searchDomains(query, tlds);
+  return provider.searchDomains(query, tlds, opts);
 }
 
 /** DNS records for a domain, via the configured reseller provider. */

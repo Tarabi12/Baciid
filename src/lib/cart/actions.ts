@@ -79,7 +79,7 @@ export async function setHostingDomainAction(formData: FormData): Promise<void> 
 async function domainAvailability(domain: string): Promise<"available" | "unavailable" | "premium" | "error"> {
   try {
     const tld = domain.slice(domain.indexOf("."));
-    const result = await searchDomains(domain, [tld]);
+    const result = await searchDomains(domain, [tld], { strict: true });
     const match = [result.exact, ...result.suggestions].find((r) => r?.domain === domain);
     return match ? match.status : "error";
   } catch {

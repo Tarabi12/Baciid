@@ -53,6 +53,7 @@ export const ADMIN_SEGMENTS = new Set([
   "settings",
   "subscribers",
   "support",
+  "traffic",
   "users",
 ]);
 

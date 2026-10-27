@@ -65,7 +65,11 @@ export interface DnsRecord {
 export interface ResellerProvider {
   readonly name: string;
   /** Check availability + pricing for a domain query across suggested TLDs. */
-  searchDomains(query: string, tlds?: string[]): Promise<DomainSearchResult>;
+  /**
+   * `strict`: wait for the registrar's own answer (used before a domain goes in
+   * the cart). Otherwise a slow registrar may be skipped in favour of DNS.
+   */
+  searchDomains(query: string, tlds?: string[], opts?: { strict?: boolean }): Promise<DomainSearchResult>;
   /** List hosting plans exposed by the provider (may be merged with DB catalogue). */
   listHostingPlans(): Promise<HostingPlanSummary[]>;
   /** Kick off provisioning for an order item. Stub until real API is wired. */

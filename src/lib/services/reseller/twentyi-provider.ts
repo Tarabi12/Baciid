@@ -1,3 +1,5 @@
+import net from "net";
+import { promises as dns } from "dns";
 import { suggestedTlds, domainYearlyPrice } from "@/lib/content/hosting";
 import type {
   DnsRecord,
@@ -78,19 +80,130 @@ function splitDomain(query: string): { base: string; tld: string } {
   return { base: base.replace(/[^a-z0-9-]/g, ""), tld };
 }
 
-/** Map a 20i `can` value to our availability status. */
+/**
+ * Map a 20i `can` value to our availability status. A registered .so (and some
+ * other ccTLDs) comes back as `can: null`, so an empty value means taken.
+ */
 function statusFromCan(can: string): DomainAvailabilityStatus {
   const c = can.toLowerCase();
+  if (!c) return "unavailable";
   if (c === "register") return "available";
   if (c.includes("premium")) return "premium";
   // "transfer?", "transfer", "no", "unavailable", etc. mean it's taken.
   return "unavailable";
 }
 
+/*
+ * Speed: 20i answers each lookup in 2-20 s, so a search checks, in order:
+ *  1. DNS: a name with nameservers is registered, so "taken" (~50 ms).
+ *  2. The registry's own WHOIS: registered or not, straight from the source
+ *     (~0.4 s). Registered .so names often have no DNS, so this step matters.
+ *  3. 20i, briefly: only it knows premium names. If it doesn't answer quickly,
+ *     WHOIS's answer stands.
+ * 20i answers are cached for a few minutes. Adding to the cart is `strict` and
+ * always waits for 20i's own answer (premium, or a registry 20i can't sell).
+ */
+const CACHE_MS = 5 * 60_000;
+const PREMIUM_WAIT_MS = 1_500;
+const FALLBACK_WAIT_MS = 6_000;
+const STRICT_WAIT_MS = 20_000;
+
+/** Registry WHOIS servers for the TLDs we search most. */
+const WHOIS_SERVERS: Record<string, string> = {
+  ".com": "whois.verisign-grs.com",
+  ".net": "whois.verisign-grs.com",
+  ".org": "whois.publicinterestregistry.org",
+  ".co": "whois.registry.co",
+  ".biz": "whois.nic.biz",
+  ".so": "whois.nic.so",
+  ".io": "whois.nic.io",
+  ".me": "whois.nic.me",
+  ".ai": "whois.nic.ai",
+  ".dev": "whois.nic.google",
+  ".app": "whois.nic.google",
+  ".co.uk": "whois.nic.uk",
+};
+const WHOIS_FREE_RE = /no match|not found|no object found|does not exist|no data found|status:\s*(free|available)/i;
+const WHOIS_TAKEN_RE = /registry domain id|creation date|registered on|registrar:/i;
+
+/** "taken" | "free" from the registry, or null when WHOIS can't tell. */
+function whoisStatus(domain: string, tld: string): Promise<"taken" | "free" | null> {
+  const server = WHOIS_SERVERS[tld];
+  if (!server) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    let out = "";
+    const done = (v: "taken" | "free" | null) => {
+      socket.destroy();
+      resolve(v);
+    };
+    const socket = net.connect(43, server, () => socket.write(domain + "\r\n"));
+    socket.setTimeout(3_000, () => done(null));
+    socket.on("data", (d) => {
+      out += d;
+      if (out.length > 20_000) done(null);
+    });
+    socket.on("error", () => done(null));
+    socket.on("close", () => resolve(WHOIS_FREE_RE.test(out) ? "free" : WHOIS_TAKEN_RE.test(out) ? "taken" : null));
+  });
+}
+
+const wait = <T>(ms: number, value: T) => new Promise<T>((resolve) => setTimeout(() => resolve(value), ms));
+const cache = new Map<string, { at: number; status: DomainAvailabilityStatus | null }>();
+
+async function hasNameservers(domain: string): Promise<boolean> {
+  try {
+    const ns = await Promise.race([
+      dns.resolveNs(domain),
+      new Promise<string[]>((resolve) => setTimeout(() => resolve([]), 2_000)),
+    ]);
+    return ns.length > 0;
+  } catch {
+    return false; // NXDOMAIN / no NS records: let the registrar decide
+  }
+}
+
+async function registrarStatus(domain: string, t: string): Promise<DomainAvailabilityStatus | null> {
+  const hit = cache.get(domain);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.status;
+  const data = await Promise.race([
+    get<unknown>(`/domain-search/${encodeURIComponent(domain)}`),
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), STRICT_WAIT_MS)),
+  ]);
+  let status: DomainAvailabilityStatus | null = null;
+  if (Array.isArray(data)) {
+    const arr = data as Record<string, unknown>[];
+    const match =
+      arr.find((x) => x && String(x.name ?? "").toLowerCase() === domain) ??
+      arr.find((x) => x && x.name === t); // fallback: suggestion-style entry
+    if (match) status = statusFromCan(String(match.can ?? ""));
+  }
+  cache.set(domain, { at: Date.now(), status });
+  if (cache.size > 2000) cache.delete(cache.keys().next().value as string);
+  return status;
+}
+
+/** DNS, then registry WHOIS, then a short wait for 20i (see the note above). */
+async function lookup(domain: string, t: string, strict: boolean): Promise<DomainAvailabilityStatus | null> {
+  // Started at once; when abandoned below it still finishes and fills the cache.
+  const registrar = registrarStatus(domain, t);
+  registrar.catch(() => undefined);
+  if (strict) {
+    if (await hasNameservers(domain)) return "unavailable";
+    return registrar;
+  }
+
+  const [ns, whois] = await Promise.all([hasNameservers(domain), whoisStatus(domain, t)]);
+  if (ns || whois === "taken") return "unavailable";
+  const answer = await Promise.race([registrar.catch(() => null), wait(whois === "free" ? PREMIUM_WAIT_MS : FALLBACK_WAIT_MS, "slow" as const)]);
+  if (answer !== "slow" && answer !== null) return answer;
+  // 20i slow or failing: the registry's answer stands (the cart re-checks with 20i).
+  return whois === "free" ? "available" : null;
+}
+
 export const twentyIProvider: ResellerProvider = {
   name: "20i",
 
-  async searchDomains(query: string, tlds: string[] = suggestedTlds): Promise<DomainSearchResult> {
+  async searchDomains(query: string, tlds: string[] = suggestedTlds, opts?: { strict?: boolean }): Promise<DomainSearchResult> {
     const { base, tld } = splitDomain(query);
     if (!base) return { query, exact: null, suggestions: [], provider: "20i" };
 
@@ -104,17 +217,8 @@ export const twentyIProvider: ResellerProvider = {
       wanted.map(async (t): Promise<DomainResult | null> => {
         const domain = `${base}${t}`;
         try {
-          const data = await get<unknown>(`/domain-search/${encodeURIComponent(domain)}`);
-          let can = "";
-          if (Array.isArray(data)) {
-            const arr = data as Record<string, unknown>[];
-            const match =
-              arr.find((x) => x && String(x.name ?? "").toLowerCase() === domain) ??
-              arr.find((x) => x && x.name === t); // fallback: suggestion-style entry
-            if (match) can = String(match.can ?? "");
-          }
-          if (!can) return null; // TLD not offered / no result
-          const status = statusFromCan(can);
+          const status = await lookup(domain, t, Boolean(opts?.strict));
+          if (!status) return null; // TLD not offered / no result
           return {
             domain,
             tld: t,
