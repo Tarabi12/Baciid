@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 export const metadata: Metadata = {
   title: "Whois Lookup",
   description:
-    "Look up domain registration details with Baciid Cloud. Placeholder page until the Whois service is connected.",
+    "Look up domain registration details with Baciid Cloud: status, key dates and registrar.",
 };
 
 const shows: { title: string; description: string; icon: IconName }[] = [
@@ -23,7 +23,7 @@ export default function WhoisPage() {
       <PageHeader
         eyebrow="Domains"
         title="Look up domain details with Whois."
-        description="Check registration information for any domain. This is a placeholder page until the Whois service is connected to our reseller network."
+        description="Check registration information for any domain: its status, key dates and registrar."
       />
 
       <Section>

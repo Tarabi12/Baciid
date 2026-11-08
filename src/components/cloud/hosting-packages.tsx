@@ -83,10 +83,6 @@ export function HostingPackages({
         ))}
       </div>
 
-      <p className="mt-8 text-center text-xs text-muted-foreground">
-        Prices are placeholders shown for layout, billed yearly, and confirmed from our reseller
-        catalogue before purchase.
-      </p>
     </div>
   );
 }

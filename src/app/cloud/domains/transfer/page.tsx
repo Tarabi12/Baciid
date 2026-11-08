@@ -8,7 +8,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 export const metadata: Metadata = {
   title: "Transfer Domain",
   description:
-    "Transfer your domain to Baciid Cloud and manage everything in one place. Placeholder page until the transfer flow is connected.",
+    "Transfer your domain to Baciid Cloud and manage it alongside your hosting and email, in one place.",
 };
 
 const steps: { title: string; description: string; icon: IconName }[] = [
@@ -24,7 +24,7 @@ export default function TransferDomainPage() {
       <PageHeader
         eyebrow="Domains"
         title="Transfer your domain to Baciid Cloud."
-        description="Move an existing domain and manage it alongside your hosting. This is a placeholder page until the transfer flow is connected to our reseller network."
+        description="Move an existing domain to Baciid and manage it alongside your hosting and email. Our team guides you through every step."
       />
 
       <Section>

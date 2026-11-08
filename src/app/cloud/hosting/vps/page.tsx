@@ -25,7 +25,7 @@ export default function VpsPage() {
       <PageHeader
         eyebrow="VPS Hosting"
         title="Dedicated resources and full control."
-        description="A virtual private server with guaranteed resources and root access, billed yearly. Placeholder plans shown for layout until real reseller packages are configured."
+        description="A virtual private server with guaranteed resources and root access, billed yearly. Pick a plan below, or talk to us about a custom setup."
       />
 
       <Section>

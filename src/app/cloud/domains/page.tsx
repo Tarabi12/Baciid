@@ -55,7 +55,7 @@ export default function DomainsPage() {
         <SectionHeading
           eyebrow="Extensions"
           title="Top-level domains available."
-          description="A selection of the extensions we support, with placeholder pricing. Final availability and pricing are confirmed from our reseller catalogue at checkout."
+          description="Popular extensions and their yearly prices. Search a name above to check availability instantly."
           align="center"
           className="mx-auto mb-10"
         />

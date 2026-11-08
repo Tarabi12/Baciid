@@ -50,7 +50,7 @@ const sections: LegalSection[] = [
 export default function TermsPage() {
   return (
     <>
-      <PageHeader eyebrow="Legal" title="Terms & Conditions" description="Last updated: placeholder date." />
+      <PageHeader eyebrow="Legal" title="Terms & Conditions" description="Last updated: November 2026." />
       <Section>
         <LegalContent sections={sections} />
       </Section>

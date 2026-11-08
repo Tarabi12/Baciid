@@ -25,7 +25,7 @@ export default function WordpressPage() {
       <PageHeader
         eyebrow="Hosting for WordPress"
         title="Managed hosting, optimized for WordPress."
-        description="Fast, secure, managed WordPress hosting billed yearly. Placeholder plans shown for layout until real reseller packages are configured."
+        description="Fast, secure, managed WordPress hosting, billed yearly. We can install WordPress for you, ready to publish."
       />
 
       <Section>
