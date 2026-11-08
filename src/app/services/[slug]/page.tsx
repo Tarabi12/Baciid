@@ -23,6 +23,7 @@ export async function generateMetadata({
   return {
     title: service.name,
     description: service.summary,
+    alternates: { canonical: `/services/${slug}` },
   };
 }
 

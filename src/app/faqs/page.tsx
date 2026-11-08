@@ -6,6 +6,7 @@ import { Reveal } from "@/components/ui/reveal";
 import { CtaBand } from "@/components/sections/cta-band";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faqs" },
   title: "FAQs",
   description:
     "Answers to common questions about Baciid Enterprise's services, products, hosting, and domains.",

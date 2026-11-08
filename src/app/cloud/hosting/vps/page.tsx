@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { vpsPackages } from "@/lib/content/hosting";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/hosting/vps" },
   title: "VPS Hosting",
   description:
     "Baciid Cloud VPS hosting: dedicated resources, full root access, and scalable performance for demanding projects.",

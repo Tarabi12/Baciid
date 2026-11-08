@@ -6,6 +6,7 @@ import { Icon } from "@/components/ui/icon";
 import { ContactForm } from "@/components/contact/contact-form";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/contact" },
   title: "Contact",
   description:
     "Get in touch with Baciid Enterprise. Tell us about your business needs and let's work together.",

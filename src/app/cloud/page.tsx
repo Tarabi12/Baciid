@@ -8,6 +8,7 @@ import { HostingPackages } from "@/components/cloud/hosting-packages";
 import { CtaBand } from "@/components/sections/cta-band";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud" },
   title: "Cloud, Hosting & Domains",
   description:
     "Baciid Cloud: search and register domains, choose reliable web hosting packages, and manage your services, a dependable foundation for your online presence.",

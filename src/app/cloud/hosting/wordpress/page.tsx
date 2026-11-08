@@ -7,6 +7,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { wordpressPackages } from "@/lib/content/hosting";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/hosting/wordpress" },
   title: "Hosting for WordPress",
   description:
     "Managed WordPress hosting from Baciid Cloud: automatic updates, staging, caching, and support optimized for WordPress.",

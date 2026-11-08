@@ -7,6 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { services } from "@/lib/content/services";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/services" },
   title: "Services",
   description:
     "Detailed services from Baciid Enterprise across ERP Solutions, Audit & Accounting, Branding, Web Development, and Cloud Services.",

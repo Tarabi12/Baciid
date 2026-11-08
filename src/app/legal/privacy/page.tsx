@@ -5,6 +5,7 @@ import { Section } from "@/components/ui/section";
 import { LegalContent, type LegalSection } from "@/components/ui/legal-content";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/legal/privacy" },
   title: "Privacy Policy",
   description: `How ${site.name} handles personal information.`,
   robots: { index: false, follow: true },

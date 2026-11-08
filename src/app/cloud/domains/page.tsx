@@ -7,6 +7,7 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { Icon } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/domains" },
   title: "Domain Registration",
   description:
     "Search and register domains with Baciid Cloud. Check availability across popular extensions and secure the right domain for your business.",

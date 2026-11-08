@@ -12,6 +12,7 @@ import {
 } from "@/lib/content/timesheet";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/timesheet-accountant" },
   title: "TimeSheet Accountant",
   description:
     "TimeSheet Accountant is Baciid Enterprise's business and financial management product family, connecting daily operations with an organized accounting core.",

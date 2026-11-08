@@ -6,7 +6,10 @@ import { TimesheetShowcase } from "@/components/home/timesheet-showcase";
 import { BusinessCycleInteractive } from "@/components/home/business-cycle-interactive";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Button } from "@/components/ui/button";
+import type { Metadata } from "next";
 import { getCms } from "@/lib/cms";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function HomePage() {
   const heroSubtitle = await getCms("home.hero.subtitle");

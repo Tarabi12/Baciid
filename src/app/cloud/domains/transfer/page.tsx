@@ -6,6 +6,7 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { Icon, type IconName } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/domains/transfer" },
   title: "Transfer Domain",
   description:
     "Transfer your domain to Baciid Cloud and manage it alongside your hosting and email, in one place.",

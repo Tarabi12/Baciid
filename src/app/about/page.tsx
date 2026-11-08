@@ -9,6 +9,7 @@ import { FooterPattern } from "@/components/layout/footer-pattern";
 import { coreValues, mission, vision, whatWeSolve } from "@/lib/content/about";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "About",
   description:
     "Baciid Enterprise is a business technology and professional services company helping businesses become organized, digital, financially informed, and operationally efficient.",

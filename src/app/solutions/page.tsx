@@ -7,6 +7,7 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/solutions" },
   title: "Solutions",
   description:
     "Explore Baciid Enterprise's five solution areas: ERP Solutions, Audit & Accounting, Branding, Web Development, and Cloud Services.",

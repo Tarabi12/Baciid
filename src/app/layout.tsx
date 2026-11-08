@@ -58,7 +58,6 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    url: site.url,
     siteName: site.name,
     title: `${site.name}, Practical Solutions for Better Businesses`,
     description: site.description,
@@ -71,9 +70,6 @@ export const metadata: Metadata = {
   robots: {
     index: true,
     follow: true,
-  },
-  alternates: {
-    canonical: "/",
   },
   // Google Search Console ownership check (optional; set in the server's .env).
   verification: process.env.GOOGLE_SITE_VERIFICATION

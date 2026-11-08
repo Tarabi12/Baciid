@@ -3,6 +3,7 @@ import { Check } from "lucide-react";
 import { RequestDemoForm } from "@/components/demo/request-demo-form";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/request-demo" },
   title: "Request a demo",
   description:
     "See how Baciid Enterprise can help your business. Request a personalized demo of our business technology, financial, and cloud solutions.",

@@ -7,6 +7,7 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { Icon, type IconName } from "@/components/ui/icon";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/hosting" },
   title: "Web Hosting Packages",
   description:
     "Compare Baciid Cloud hosting packages, Starter, Business, and Professional/Enterprise. Reliable performance, free SSL, and professional support.",

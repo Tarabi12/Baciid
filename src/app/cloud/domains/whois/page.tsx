@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { WhoisLookup } from "@/components/cloud/whois-lookup";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/cloud/domains/whois" },
   title: "Whois Lookup",
   description:
     "Look up domain registration details with Baciid Cloud: status, key dates and registrar.",

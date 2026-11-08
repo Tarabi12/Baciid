@@ -12,6 +12,7 @@ import { formatArticleDate, getAllArticles } from "@/lib/content/articles-source
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/resources" },
   title: "Resources",
   description: "Articles, business guides, technology insights, and accounting & finance perspectives from Baciid Enterprise.",
 };

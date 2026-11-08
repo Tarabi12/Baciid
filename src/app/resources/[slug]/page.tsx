@@ -32,10 +32,11 @@ async function getDbPost(slug: string) {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const post = await getDbPost(slug);
-  if (post) return { title: post.title, description: post.excerpt ?? undefined };
+  const alternates = { canonical: `/resources/${slug}` };
+  if (post) return { title: post.title, description: post.excerpt ?? undefined, alternates };
   const article = articles.find((a) => a.slug === slug);
   if (!article) return { title: "Article not found" };
-  return { title: article.title, description: article.excerpt };
+  return { title: article.title, description: article.excerpt, alternates };
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
