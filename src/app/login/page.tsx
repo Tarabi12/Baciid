@@ -14,6 +14,7 @@ import { FooterPattern } from "@/components/layout/footer-pattern";
 export const metadata: Metadata = {
   title: "Sign in",
   description: "Sign in to your Baciid Enterprise account to manage services, invoices, and support.",
+  robots: { index: false, follow: true },
 };
 
 /** Sign-in pages stand alone: no marketing header, footer or announcement. */

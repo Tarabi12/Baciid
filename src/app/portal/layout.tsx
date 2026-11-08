@@ -1,9 +1,13 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAccessAdmin } from "@/lib/auth/roles";
 import { services } from "@/lib/content/services";
 import { DashboardShell, type NavSection, type MobileTab } from "@/components/dashboard/dashboard-shell";
+
+// Private client area: keep it out of search results.
+export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 async function unreadCount(userId: string) {
   try {
