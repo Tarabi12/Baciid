@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search, Loader2, Check, X, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn, formatCurrency } from "@/lib/utils";
@@ -58,15 +58,19 @@ function DomainRow({ result, forItem, actionLabel = "Add to cart" }: { result: D
   );
 }
 
-export function DomainSearch({ compact = false, forItem, actionLabel }: { compact?: boolean } & RowOptions) {
+export function DomainSearch({
+  compact = false,
+  forItem,
+  actionLabel,
+  fromUrl = false,
+}: { compact?: boolean; /** Run a search for ?q= on load (one instance per page). */ fromUrl?: boolean } & RowOptions) {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [data, setData] = useState<DomainSearchResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function onSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
+  async function search(value: string) {
+    const q = value.trim();
     if (!q) return;
     setLoading(true);
     setError(null);
@@ -80,6 +84,20 @@ export function DomainSearch({ compact = false, forItem, actionLabel }: { compac
       setLoading(false);
     }
   }
+
+  function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    void search(query);
+  }
+
+  useEffect(() => {
+    if (!fromUrl) return;
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) {
+      setQuery(q);
+      void search(q);
+    }
+  }, [fromUrl]);
 
   return (
     <div className="w-full">

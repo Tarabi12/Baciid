@@ -30,7 +30,7 @@ export default function DomainsPage() {
       <Section>
         <div className="rounded-2xl border border-border bg-surface-muted p-8 sm:p-12">
           <div className="mx-auto max-w-3xl">
-            <DomainSearch />
+            <DomainSearch fromUrl />
           </div>
         </div>
 

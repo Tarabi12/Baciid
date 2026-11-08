@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section, SectionHeading, Reveal } from "@/components/ui/section";
-import { Button } from "@/components/ui/button";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Icon, type IconName } from "@/components/ui/icon";
+import { WhoisLookup } from "@/components/cloud/whois-lookup";
 
 export const metadata: Metadata = {
   title: "Whois Lookup",
@@ -27,26 +27,7 @@ export default function WhoisPage() {
       />
 
       <Section>
-        <div className="mx-auto max-w-3xl rounded-2xl border border-border bg-surface-muted p-8 shadow-[var(--shadow-soft)] sm:p-10">
-          <label htmlFor="whois-domain" className="kicker">
-            Domain to look up
-          </label>
-          <div className="mt-3 flex flex-col gap-3 sm:flex-row">
-            <input
-              id="whois-domain"
-              type="text"
-              placeholder="yourbusiness.com"
-              className="h-12 flex-1 rounded-2xl border border-border bg-surface px-4 text-base outline-none transition-all placeholder:text-muted-foreground/70 focus:border-plum-600 focus:ring-4 focus:ring-plum-600/12"
-            />
-            <Button href="/cloud/domains" size="lg">
-              Look up
-            </Button>
-          </div>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Whois results are provided through our reseller network. Registrant details may be
-            hidden by domain privacy.
-          </p>
-        </div>
+        <WhoisLookup />
       </Section>
 
       <Section muted>
