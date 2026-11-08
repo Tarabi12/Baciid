@@ -1,4 +1,4 @@
-import { GRATICULE, HOME, LAND_DOTS, OCEAN_DOTS, ROUTES } from "./globe-data";
+import { GRATICULE, HOME, LAND_DOTS, OCEAN_DOTS } from "./globe-data";
 
 const tlds: { ext: string; pos: string; delay: string }[] = [
   { ext: ".com", pos: "left-[6%] top-[16%]", delay: "0s" },
@@ -14,16 +14,20 @@ const LAND_OPACITY = [0.95, 0.78, 0.56, 0.32];
 
 /**
  * Dotted globe facing Somalia: Africa, the Middle East, Europe and Asia drawn
- * in dots, with routes from Mogadishu and floating domain-extension labels.
- * The map is precomputed (scripts/generate-globe.mjs), so this ships no JS.
+ * in dots, a marker on Mogadishu and floating domain-extension labels. On
+ * hover the globe lifts, the land brightens and rings spread out from Somalia
+ * (CSS only). The map is precomputed (scripts/generate-globe.mjs): no JS.
  */
 export function DomainGlobe() {
   return (
-    <div className="relative mx-auto aspect-square w-full max-w-md">
+    <div className="group relative mx-auto aspect-square w-full max-w-md">
       {/* soft ground shadow */}
-      <div className="absolute inset-x-[18%] bottom-[8%] h-8 rounded-[100%] bg-foreground/10 blur-xl" aria-hidden />
+      <div
+        className="absolute inset-x-[18%] bottom-[8%] h-8 rounded-[100%] bg-foreground/10 blur-xl transition-transform duration-700 ease-out group-hover:scale-x-90"
+        aria-hidden
+      />
 
-      <div className="absolute inset-[11%] rounded-full">
+      <div className="absolute inset-[11%] rounded-full transition-transform duration-700 ease-out motion-safe:group-hover:-translate-y-1.5 motion-safe:group-hover:scale-[1.04]">
         {/* sphere sheen */}
         <div
           className="absolute inset-0 rounded-full"
@@ -39,27 +43,30 @@ export function DomainGlobe() {
           <path d={GRATICULE} className="text-border-strong" stroke="currentColor" strokeWidth="0.4" opacity="0.55" />
 
           {/* continents */}
-          <g className="text-plum-600 dark:text-plum-500" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+          <g
+            className="text-plum-600 opacity-90 transition-opacity duration-700 group-hover:opacity-100 dark:text-plum-500"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+          >
             {LAND_DOTS.map((d, i) => (
               <path key={i} d={d} opacity={LAND_OPACITY[i]} />
             ))}
           </g>
 
-          {/* routes from Mogadishu */}
-          <g className="text-plum-500 dark:text-plum-300" stroke="currentColor" strokeLinecap="round">
-            {ROUTES.map((r, i) => (
-              <g key={r.name}>
-                <path d={r.d} strokeWidth="0.45" opacity="0.28" />
-                <path
-                  d={r.d}
-                  pathLength={1}
-                  strokeDasharray="1"
-                  strokeWidth="0.9"
-                  className="motion-safe:animate-[route-draw_7s_ease-in-out_infinite]"
-                  style={{ animationDelay: `${(i * 0.7).toFixed(1)}s` }}
-                />
-                <circle cx={r.at[0]} cy={r.at[1]} r="1.5" fill="currentColor" stroke="none" />
-              </g>
+          {/* rings spreading from Somalia, on hover only */}
+          <g className="text-plum-500 dark:text-plum-400" stroke="currentColor" fill="none">
+            {["0s", "0.8s", "1.6s"].map((delay) => (
+              <circle
+                key={delay}
+                cx={HOME.at[0]}
+                cy={HOME.at[1]}
+                r="3"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="origin-center opacity-0 [transform-box:fill-box] motion-safe:group-hover:animate-[globe-ripple_2.4s_ease-out_infinite]"
+                style={{ animationDelay: delay }}
+              />
             ))}
           </g>
 
