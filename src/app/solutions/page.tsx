@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/ui/page-header";
 import { Section, SectionHeading, Reveal } from "@/components/ui/section";
 import { SolutionsGrid } from "@/components/sections/solutions-grid";
-import { WhyBaciid } from "@/components/sections/why-baciid";
 import { IndustriesGrid } from "@/components/sections/industries";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Button } from "@/components/ui/button";
@@ -36,10 +35,6 @@ export default function SolutionsPage() {
       </Section>
 
       <Section muted>
-        <WhyBaciid />
-      </Section>
-
-      <Section>
         <SectionHeading
           eyebrow="Industries"
           title="Built for the sectors we serve."

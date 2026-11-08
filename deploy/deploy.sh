@@ -90,6 +90,9 @@ main() {
     exit 1
   fi
 
+  # Let Bing & co. know the pages changed (best effort, never fails the deploy).
+  node scripts/indexnow.mjs 2>&1 | tail -1 || true
+
   echo "Done in $(( $(date +%s) - started ))s. https://baciid.com is running ${after:0:7} (was ${before:0:7})"
 }
 

@@ -4,7 +4,6 @@ import { SolutionsGrid } from "@/components/sections/solutions-grid";
 import { HostingPackages } from "@/components/cloud/hosting-packages";
 import { TimesheetShowcase } from "@/components/home/timesheet-showcase";
 import { BusinessCycleInteractive } from "@/components/home/business-cycle-interactive";
-import { WhyBaciid } from "@/components/sections/why-baciid";
 import { CtaBand } from "@/components/sections/cta-band";
 import { Button } from "@/components/ui/button";
 import { getCms } from "@/lib/cms";
@@ -62,12 +61,7 @@ export default async function HomePage() {
       {/* 4 — Business cycle */}
       <BusinessCycleInteractive />
 
-      {/* 5 — Why Baciid */}
-      <Section muted>
-        <WhyBaciid />
-      </Section>
-
-      {/* 6 — CTA */}
+      {/* 5 — CTA */}
       <CtaBand />
     </>
   );
