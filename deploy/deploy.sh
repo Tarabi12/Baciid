@@ -70,6 +70,9 @@ main() {
   npm run build
 
   stage "Restart app"
+  # While the new build ran, the old app may have regenerated pages with the
+  # old code into the new build's page cache; drop them so the new code renders.
+  rm -rf .next/server/route-cache
   pm2 restart baciid --update-env
 
   stage "Health check"
