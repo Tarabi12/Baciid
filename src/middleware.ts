@@ -84,6 +84,13 @@ function route(req: NextAuthRequest, original: URL) {
 
 export default function middleware(req: NextRequest, event: NextFetchEvent) {
   const original = new URL(req.nextUrl.href);
+
+  // One address for search engines: www.baciid.com -> baciid.com (permanent).
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").toLowerCase();
+  if (host.startsWith("www.")) {
+    return NextResponse.redirect(`https://${host.slice(4)}${original.pathname}${original.search}`, 308);
+  }
+
   // The auth() wrapper is typed for route handlers too; at runtime it receives (request, event).
   const handler = auth((authReq) => route(authReq, original)) as unknown as (r: NextRequest, e: NextFetchEvent) => Promise<Response>;
   return handler(req, event);

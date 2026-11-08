@@ -7,6 +7,7 @@ import { SiteChrome } from "@/components/layout/site-chrome";
 import { PageTracker } from "@/components/layout/page-tracker";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { getCmsRaw, getFooterSettings } from "@/lib/cms";
+import { services } from "@/lib/content/services";
 
 // Caviar Dreams, the brand typeface (the logo family). Used for titles/headings.
 const caviar = localFont({
@@ -35,13 +36,15 @@ const themeScript = `(function(){try{var t=localStorage.getItem('theme');if(t===
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name}, Business Technology & Professional Services`,
+    default: `${site.name} | Business Technology & Professional Services in Somalia`,
     template: `%s, ${site.name}`,
   },
   description: site.description,
   applicationName: site.name,
   keywords: [
+    "Baciid",
     "Baciid Enterprise",
+    "baciid.com",
     "Business Solutions Somalia",
     "ERP Solutions Somalia",
     "Website Development Somalia",
@@ -72,6 +75,10 @@ export const metadata: Metadata = {
   alternates: {
     canonical: "/",
   },
+  // Google Search Console ownership check (optional; set in the server's .env).
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export const viewport: Viewport = {
@@ -87,15 +94,51 @@ export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const [announcement, footerSettings] = await Promise.all([getCmsRaw("site.announcement"), getFooterSettings()]);
-  const orgJsonLd = {
+  // Structured data: tells Google (and AI assistants) who Baciid is, what the
+  // site is called, how to reach us and which social profiles are ours.
+  const orgId = `${site.url}/#organization`;
+  const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Organization",
-    name: site.name,
-    url: site.url,
-    email: site.email,
-    description: site.description,
-    slogan: site.tagline,
-    address: { "@type": "PostalAddress", addressCountry: "Somalia" },
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": orgId,
+        name: site.name,
+        alternateName: ["Baciid", "baciid.com"],
+        url: site.url,
+        logo: { "@type": "ImageObject", url: `${site.url}/baciid-icon.png`, width: 512, height: 512 },
+        image: `${site.url}/opengraph-image`,
+        email: footerSettings.email,
+        telephone: footerSettings.phone,
+        description: site.description,
+        slogan: site.tagline,
+        address: { "@type": "PostalAddress", addressCountry: "SO" },
+        areaServed: { "@type": "Country", name: "Somalia" },
+        contactPoint: {
+          "@type": "ContactPoint",
+          contactType: "customer service",
+          email: footerSettings.email,
+          telephone: footerSettings.phone,
+          areaServed: "SO",
+          availableLanguage: ["Somali", "English"],
+        },
+        sameAs: footerSettings.social.map((s) => s.href),
+        knowsAbout: services.map((s) => s.name),
+        makesOffer: services.map((s) => ({
+          "@type": "Offer",
+          itemOffered: { "@type": "Service", name: s.name, description: s.summary, url: `${site.url}/services/${s.slug}` },
+        })),
+      },
+      {
+        "@type": "WebSite",
+        "@id": `${site.url}/#website`,
+        name: site.shortName,
+        alternateName: [site.name, "baciid.com"],
+        url: site.url,
+        inLanguage: "en",
+        publisher: { "@id": orgId },
+      },
+    ],
   };
 
   return (
@@ -113,7 +156,7 @@ export default async function RootLayout({
         <PageTracker />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(orgJsonLd) }}
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
         />
       </body>
     </html>
