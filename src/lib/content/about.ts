@@ -1,10 +1,10 @@
 import type { IconName } from "@/components/ui/icon";
 
 export const vision =
-  "To be the most trusted business partner in Somalia and the wider region, where every organization, from a growing shop to a national enterprise, runs on connected systems, sound financial insight, and a credible digital presence.";
+  "A Somalia where every business, whatever its size, has the systems, financial clarity, and digital strength to compete with the best in the world.";
 
 export const mission =
-  "We give businesses the systems, financial expertise, and digital presence they need to perform. By bringing business technology, accounting and audit, branding, and cloud services together under one accountable team, we turn everyday operations into reliable information, better decisions, and lasting growth.";
+  "To build the foundations businesses grow on. We design and run the technology, keep the books, shape the brand, and host the platforms, delivering each with the discipline of a professional firm and the commitment of a long-term partner.";
 
 export type Value = { name: string; icon: IconName; description: string };
 
