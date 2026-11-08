@@ -4,7 +4,6 @@ import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
 import { timesheetCapabilities, timesheetSolutions } from "@/lib/content/timesheet";
-import { TimesheetPricing } from "./timesheet-pricing";
 
 export function TimesheetShowcase() {
   return (
@@ -116,18 +115,6 @@ export function TimesheetShowcase() {
           </div>
         </Reveal>
 
-        {/* Plans */}
-        <div className="mt-20">
-          <Reveal>
-            <h3 className="font-display text-2xl text-foreground">Plans for every stage</h3>
-            <p className="mt-2 max-w-2xl text-muted-foreground">
-              Start small and scale up as the business grows. Every plan includes a 14-day trial.
-            </p>
-          </Reveal>
-          <div className="mt-8">
-            <TimesheetPricing />
-          </div>
-        </div>
       </Container>
     </section>
   );

@@ -33,7 +33,7 @@ export default async function HomePage() {
           </div>
         </Reveal>
         <div className="mt-12">
-          <SolutionsGrid />
+          <SolutionsGrid limit={3} />
         </div>
 
         <div className="mt-20 border-t border-border pt-16">

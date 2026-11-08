@@ -5,11 +5,11 @@ import { Icon } from "@/components/ui/icon";
 import { Reveal } from "@/components/ui/reveal";
 import { cn } from "@/lib/utils";
 
-/** The five solution areas as elevated cards with staggered reveal. */
-export function SolutionsGrid({ className }: { className?: string }) {
+/** The solution areas as elevated cards with staggered reveal; `limit` shows only the first few. */
+export function SolutionsGrid({ className, limit }: { className?: string; limit?: number }) {
   return (
     <div className={cn("grid gap-5 sm:grid-cols-2 lg:grid-cols-3", className)}>
-      {services.map((service, i) => (
+      {services.slice(0, limit).map((service, i) => (
         <Reveal key={service.slug} delay={i * 70} className="h-full">
           <Link
             href={`/services/${service.slug}`}
