@@ -107,6 +107,8 @@ export default async function RootLayout({
         email: footerSettings.email,
         telephone: footerSettings.phone,
         description: site.description,
+        disambiguatingDescription:
+          "Baciid Enterprise (baciid.com) is a Somali business technology and professional services company. It is a separate organization from the Biciid Center (biciid.com), a cultural heritage organization.",
         slogan: site.tagline,
         address: { "@type": "PostalAddress", addressCountry: "SO" },
         areaServed: { "@type": "Country", name: "Somalia" },

@@ -12,6 +12,7 @@ export function Hero({ subtitle }: { subtitle?: string }) {
       <HeroGrid />
       <Container className="relative grid items-center gap-14 py-20 lg:grid-cols-12 lg:gap-10 lg:py-28">
         <div className="rise-in lg:col-span-6">
+          <p className="kicker mb-5">Baciid Enterprise · Somalia</p>
           <h1 className="text-balance text-4xl leading-[1.02] sm:text-5xl lg:text-[3.4rem]">
             Run and <span className="accent-italic">grow</span> your business.
           </h1>
