@@ -90,6 +90,13 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
   if (host.startsWith("www.")) {
     return NextResponse.redirect(`https://${host.slice(4)}${original.pathname}${original.search}`, 308);
   }
+  // skipTrailingSlashRedirect (needed by the PostHog proxy) turns off Next's own
+  // "/about/" -> "/about" redirect; keep it for pages.
+  if (original.pathname.length > 1 && original.pathname.endsWith("/")) {
+    const proto = req.headers.get("x-forwarded-proto") ?? original.protocol.replace(":", "");
+    const path = original.pathname.replace(/\/+$/, "");
+    return NextResponse.redirect(`${proto}://${host}${path}${original.search}`, 308);
+  }
 
   // The auth() wrapper is typed for route handlers too; at runtime it receives (request, event).
   const handler = auth((authReq) => route(authReq, original)) as unknown as (r: NextRequest, e: NextFetchEvent) => Promise<Response>;
@@ -97,6 +104,7 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  // Everything except Next internals and files with an extension (images, fonts, robots.txt…).
-  matcher: ["/((?!_next/static|_next/image|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Everything except Next internals, the PostHog proxy (/ingest) and files with
+  // an extension (images, fonts, robots.txt…).
+  matcher: ["/((?!_next/static|_next/image|ingest/|.*\\.[a-zA-Z0-9]+$).*)"],
 };

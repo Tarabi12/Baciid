@@ -5,6 +5,7 @@ import "./globals.css";
 import { site } from "@/lib/site";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { PageTracker } from "@/components/layout/page-tracker";
+import { PostHogAnalytics } from "@/components/layout/posthog-analytics";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { getCmsRaw, getFooterSettings } from "@/lib/cms";
 import { services } from "@/lib/content/services";
@@ -152,6 +153,7 @@ export default async function RootLayout({
         <AnnouncementBar message={announcement} />
         <SiteChrome footer={footerSettings}>{children}</SiteChrome>
         <PageTracker />
+        <PostHogAnalytics />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

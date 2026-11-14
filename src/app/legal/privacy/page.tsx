@@ -31,6 +31,12 @@ const sections: LegalSection[] = [
     ],
   },
   {
+    heading: "Analytics and cookies",
+    body: [
+      "We use PostHog, a product analytics service, to understand how visitors use our website and client area: which pages are viewed, how people navigate, and where they run into problems. PostHog stores a cookie in your browser to recognize repeat visits and may record anonymized session replays. Text typed into forms is masked and never recorded. We use this information only to improve our website and services.",
+    ],
+  },
+  {
     heading: "Sharing",
     body: [
       "We do not sell personal information. We may share limited information with service providers (for example, domain and hosting reseller partners) strictly to deliver the services you request.",
