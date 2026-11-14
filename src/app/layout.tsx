@@ -90,7 +90,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  const [announcement, footerSettings] = await Promise.all([getCmsRaw("site.announcement"), getFooterSettings()]);
+  const [announcement, footerSettings, posthogKey, posthogRegion] = await Promise.all([
+    getCmsRaw("site.announcement"),
+    getFooterSettings(),
+    getCmsRaw("analytics.posthog.key"),
+    getCmsRaw("analytics.posthog.region"),
+  ]);
   // Structured data: tells Google (and AI assistants) who Baciid is, what the
   // site is called, how to reach us and which social profiles are ours.
   const orgId = `${site.url}/#organization`;
@@ -153,7 +158,7 @@ export default async function RootLayout({
         <AnnouncementBar message={announcement} />
         <SiteChrome footer={footerSettings}>{children}</SiteChrome>
         <PageTracker />
-        <PostHogAnalytics />
+        <PostHogAnalytics projectKey={posthogKey.trim()} region={posthogRegion === "eu" ? "eu" : "us"} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

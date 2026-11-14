@@ -1,17 +1,16 @@
-// PostHog ingestion host for the project's region (US or EU).
-const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST || "https://us.i.posthog.com";
-const posthogAssets = posthogHost.replace(".i.posthog.com", "-assets.i.posthog.com");
-
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   // PostHog's API paths end with a slash; keep them as they are.
   skipTrailingSlashRedirect: true,
-  // Analytics go through our own domain so ad blockers don't drop them.
+  // PostHog analytics go through our own domain so ad blockers don't drop them:
+  // /ingest for US projects, /ingest-eu for EU projects.
   async rewrites() {
     return [
-      { source: "/ingest/static/:path*", destination: `${posthogAssets}/static/:path*` },
-      { source: "/ingest/:path*", destination: `${posthogHost}/:path*` },
+      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+      { source: "/ingest-eu/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest-eu/:path*", destination: "https://eu.i.posthog.com/:path*" },
     ];
   },
   poweredByHeader: false,

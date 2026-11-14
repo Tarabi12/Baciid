@@ -104,7 +104,7 @@ export default function middleware(req: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  // Everything except Next internals, the PostHog proxy (/ingest) and files with
-  // an extension (images, fonts, robots.txt…).
-  matcher: ["/((?!_next/static|_next/image|ingest/|.*\\.[a-zA-Z0-9]+$).*)"],
+  // Everything except Next internals, the PostHog proxy (/ingest, /ingest-eu) and
+  // files with an extension (images, fonts, robots.txt…).
+  matcher: ["/((?!_next/static|_next/image|ingest/|ingest-eu/|.*\\.[a-zA-Z0-9]+$).*)"],
 };

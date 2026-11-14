@@ -5,6 +5,8 @@ import { getResellerProvider } from "@/lib/services/reseller";
 import { DetailList, Notice, PageHeader, Panel } from "@/components/dashboard/kit";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { TestEmailForm } from "@/components/admin/test-email-form";
+import { PosthogForm } from "@/components/admin/posthog-form";
+import { getCmsValue } from "@/lib/cms";
 
 export const metadata: Metadata = { title: "Integrations" };
 export const dynamic = "force-dynamic";
@@ -16,6 +18,11 @@ export default async function IntegrationsPage() {
   const resellerKey = Boolean(process.env.TWENTYI_API_KEY || process.env.RESELLER_API_KEY || process.env.TWENTYI_BEARER_TOKEN);
 
   const emailReady = email.provider === "resend" && email.hasResendKey;
+  const [posthogKey, posthogRegion] = await Promise.all([
+    getCmsValue("analytics.posthog.key"),
+    getCmsValue("analytics.posthog.region"),
+  ]);
+  const analyticsOn = Boolean(posthogKey?.trim());
   const fromDomain = email.from.match(/@([^>\s]+)/)?.[1] ?? "";
 
   return (
@@ -91,6 +98,18 @@ export default async function IntegrationsPage() {
               { label: "API key", value: resellerKey ? "Set" : "Missing" },
             ]}
           />
+        </Panel>
+
+        <Panel
+          title="Analytics (PostHog)"
+          description="Page views, clicks and session replays on the website and client area. Form inputs are masked."
+          actions={<StatusBadge status={analyticsOn ? "active" : "pending"} label={analyticsOn ? "Tracking" : "Off"} />}
+        >
+          <PosthogForm defaultKey={posthogKey ?? ""} defaultRegion={posthogRegion ?? "us"} />
+          <p className="mt-3 text-[13px] text-muted-foreground">
+            Find the key in PostHog under Settings → Project → Project API key (it starts with phc_ and is safe to
+            share). Pick the region your PostHog account is in. Leave the key empty to turn tracking off.
+          </p>
         </Panel>
 
         <Panel title="Payments" description="Mobile money is confirmed manually from Orders.">

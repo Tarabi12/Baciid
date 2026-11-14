@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
  * tag whenever an admin saves (see saveCmsAction). Admin editing reads directly
  * for accuracy.
  */
-export type CmsGroup = "content" | "contact" | "social";
+export type CmsGroup = "content" | "contact" | "social" | "analytics";
 export type CmsField = { key: string; label: string; default: string; multiline?: boolean; group?: CmsGroup; placeholder?: string };
 
 export const CMS_TAG = "cms";
@@ -39,6 +39,10 @@ export const CMS_FIELDS: CmsField[] = [
   { key: "social.x", group: "social", label: "X (Twitter)", default: "", placeholder: "https://x.com/…" },
   { key: "social.instagram", group: "social", label: "Instagram", default: "", placeholder: "https://instagram.com/…" },
   { key: "social.youtube", group: "social", label: "YouTube", default: "", placeholder: "https://youtube.com/@…" },
+
+  // PostHog product analytics (Admin → Integrations). The project key is public.
+  { key: "analytics.posthog.key", group: "analytics", label: "PostHog project API key", default: "" },
+  { key: "analytics.posthog.region", group: "analytics", label: "PostHog region", default: "us" },
 ];
 
 export function cmsDefault(key: string): string {
