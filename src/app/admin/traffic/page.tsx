@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
+import * as Flags from "country-flag-icons/react/3x2";
 import { RANGES, trafficReport, type Range, type Row } from "@/lib/admin/traffic";
 import { PageHeader, Panel, SummaryStrip, TabNav } from "@/components/dashboard/kit";
 import { EmptyState } from "@/components/dashboard/empty-state";
@@ -20,6 +21,15 @@ function dayLabel(day: string) {
   return `${["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1]} ${d}`;
 }
 
+/** The country flag for an ISO code, or the code itself when there is no flag (e.g. "XX", Tor). */
+function CountryMark({ code }: { code: string }) {
+  const Flag = (Flags as Record<string, Flags.FlagComponent | undefined>)[code.toUpperCase()];
+  if (!Flag) {
+    return <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{code}</span>;
+  }
+  return <Flag title={code} className="h-4 w-6 shrink-0 rounded-[3px] shadow-[0_0_0_1px_rgba(0,0,0,0.08)]" />;
+}
+
 /** Ranked list with a share bar behind each row. */
 function Ranked({ rows, total, empty, mono }: { rows: (Row & { code?: string | null })[]; total: number; empty: string; mono?: boolean }) {
   if (rows.length === 0) return <p className="px-5 py-6 text-sm text-muted-foreground">{empty}</p>;
@@ -31,7 +41,7 @@ function Ranked({ rows, total, empty, mono }: { rows: (Row & { code?: string | n
           <span className="absolute inset-y-1 left-2 rounded bg-plum-600/[0.08]" style={{ width: `calc(${(r.count / max) * 100}% - 16px)` }} aria-hidden />
           <span className="relative flex items-center justify-between gap-4 text-sm">
             <span className={`flex min-w-0 items-center gap-2 truncate text-foreground ${mono ? "font-mono text-[13px]" : ""}`}>
-              {r.code && <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{r.code}</span>}
+              {r.code && <CountryMark code={r.code} />}
               <span className="truncate">{r.label}</span>
             </span>
             <span className="shrink-0 tabular-nums text-muted-foreground">
