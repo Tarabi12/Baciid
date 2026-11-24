@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { requestDemoAction, type DemoState } from "@/lib/demo";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,14 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 export function RequestDemoForm() {
   const [state, action, pending] = useActionState<DemoState, FormData>(requestDemoAction, undefined);
+  const productRef = useRef<HTMLSelectElement>(null);
+
+  // /request-demo?product=timesheet (e.g. from the promotion popup) preselects the product.
+  useEffect(() => {
+    const wanted = new URLSearchParams(window.location.search).get("product")?.toLowerCase();
+    const match = wanted && products.find((p) => p.toLowerCase().includes(wanted));
+    if (match && productRef.current) productRef.current.value = match;
+  }, []);
 
   if (state?.success) {
     return (
@@ -127,7 +135,7 @@ export function RequestDemoForm() {
         <div className="grid gap-5 sm:grid-cols-2">
           <div>
             <label htmlFor="d-product" className={label}>What would you like a demo of?</label>
-            <select id="d-product" name="product" required defaultValue="" className={field}>
+            <select ref={productRef} id="d-product" name="product" required defaultValue="" className={field}>
               <option value="" disabled>Choose one…</option>
               {products.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
