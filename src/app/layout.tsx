@@ -6,6 +6,9 @@ import { site } from "@/lib/site";
 import { SiteChrome } from "@/components/layout/site-chrome";
 import { PageTracker } from "@/components/layout/page-tracker";
 import { PostHogAnalytics } from "@/components/layout/posthog-analytics";
+import { CookieConsent } from "@/components/layout/cookie-consent";
+import { PromoPopup } from "@/components/layout/promo-popup";
+import { parsePromo, PROMO_KEY } from "@/lib/promo";
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { getCmsRaw, getFooterSettings } from "@/lib/cms";
 import { services } from "@/lib/content/services";
@@ -96,6 +99,7 @@ export default async function RootLayout({
     getCmsRaw("analytics.posthog.key"),
     getCmsRaw("analytics.posthog.region"),
   ]);
+  const promo = parsePromo(await getCmsRaw(PROMO_KEY));
   // Structured data: tells Google (and AI assistants) who Baciid is, what the
   // site is called, how to reach us and which social profiles are ours.
   const orgId = `${site.url}/#organization`;
@@ -159,6 +163,8 @@ export default async function RootLayout({
         <SiteChrome footer={footerSettings}>{children}</SiteChrome>
         <PageTracker />
         <PostHogAnalytics projectKey={posthogKey.trim()} region={posthogRegion === "eu" ? "eu" : "us"} />
+        <CookieConsent />
+        <PromoPopup promo={promo} />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}

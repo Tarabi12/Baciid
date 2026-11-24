@@ -400,3 +400,8 @@ h1, h2, h3, h4 {
     scrollbar-color: var(--scrollbar) transparent;
   }
 }
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

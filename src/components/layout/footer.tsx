@@ -3,6 +3,7 @@ import { ArrowUpRight, Mail, MapPin } from "lucide-react";
 import { footerNav, site } from "@/lib/site";
 import type { FooterSettings } from "@/lib/cms";
 import { Container } from "@/components/ui/container";
+import { CookieSettingsLink } from "./cookie-consent";
 import { Logo } from "@/components/ui/logo";
 import { BrandIcon } from "@/components/ui/brand-icons";
 import { NewsletterForm } from "./newsletter-form";
@@ -129,6 +130,7 @@ export function Footer({ settings = DEFAULT_SETTINGS }: { settings?: FooterSetti
                 {link.label}
               </Link>
             ))}
+            <CookieSettingsLink className="transition-colors hover:text-white" />
           </div>
         </div>
       </Container>
