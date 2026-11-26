@@ -140,10 +140,10 @@ model LoginEvent {
 }
 
 model CustomerAccount {
-  id            String         @id @default(cuid())
-  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
-  userId        String         @unique
-  company       Company?       @relation(fields: [companyId], references: [id])
+  id            String            @id @default(cuid())
+  user          User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String            @unique
+  company       Company?          @relation(fields: [companyId], references: [id])
   companyId     String?
   orders        Order[]
   services      CustomerService[]
@@ -152,8 +152,8 @@ model CustomerAccount {
   subscriptions Subscription[]
   tickets       SupportTicket[]
   notifications Notification[]
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
 }
 
 model Company {
@@ -208,14 +208,14 @@ model HostingProduct {
 // ------------------------------ Domains ------------------------------------
 
 model Domain {
-  id            String              @id @default(cuid())
-  name          String              @unique
+  id            String               @id @default(cuid())
+  name          String               @unique
   tld           String
-  status        DomainStatus        @default(AVAILABLE)
-  premium       Boolean             @default(false)
+  status        DomainStatus         @default(AVAILABLE)
+  premium       Boolean              @default(false)
   registrations DomainRegistration[]
-  createdAt     DateTime            @default(now())
-  updatedAt     DateTime            @updatedAt
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
 
   @@index([tld])
 }
@@ -237,28 +237,28 @@ model DomainRegistration {
 // ------------------------- Orders & commerce -------------------------------
 
 model Order {
-  id         String          @id @default(cuid())
-  number     String          @unique
-  account    CustomerAccount @relation(fields: [accountId], references: [id])
-  accountId  String
-  status     OrderStatus     @default(CART)
-  currency   String          @default("USD")
+  id        String          @id @default(cuid())
+  number    String          @unique
+  account   CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId String
+  status    OrderStatus     @default(CART)
+  currency  String          @default("USD")
   // Totals in minor units.
-  subtotal   Int             @default(0)
-  tax        Int             @default(0)
-  total      Int             @default(0)
-  items      OrderItem[]
-  invoice    Invoice?
-  payments   Payment[]
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  subtotal  Int             @default(0)
+  tax       Int             @default(0)
+  total     Int             @default(0)
+  items     OrderItem[]
+  invoice   Invoice?
+  payments  Payment[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@index([accountId, status])
 }
 
 model OrderItem {
-  id           String        @id @default(cuid())
-  order        Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  id           String           @id @default(cuid())
+  order        Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
   orderId      String
   type         OrderItemType
   description  String
@@ -266,49 +266,49 @@ model OrderItem {
   reference    String?
   // For hosting: the website's domain chosen at checkout (provisioned on 20i).
   domain       String?
-  billingCycle BillingCycle  @default(YEARLY)
-  quantity     Int           @default(1)
-  unitPrice    Int           @default(0)
-  total        Int           @default(0)
+  billingCycle BillingCycle     @default(YEARLY)
+  quantity     Int              @default(1)
+  unitPrice    Int              @default(0)
+  total        Int              @default(0)
   service      CustomerService?
-  createdAt    DateTime      @default(now())
+  createdAt    DateTime         @default(now())
 }
 
 model Payment {
-  id            String          @id @default(cuid())
-  account       CustomerAccount @relation(fields: [accountId], references: [id])
-  accountId     String
-  order         Order?          @relation(fields: [orderId], references: [id])
-  orderId       String?
-  invoice       Invoice?        @relation(fields: [invoiceId], references: [id])
-  invoiceId     String?
-  amount        Int
-  currency      String          @default("USD")
-  status        PaymentStatus   @default(PENDING)
-  provider      String?
-  providerRef   String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id          String          @id @default(cuid())
+  account     CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId   String
+  order       Order?          @relation(fields: [orderId], references: [id])
+  orderId     String?
+  invoice     Invoice?        @relation(fields: [invoiceId], references: [id])
+  invoiceId   String?
+  amount      Int
+  currency    String          @default("USD")
+  status      PaymentStatus   @default(PENDING)
+  provider    String?
+  providerRef String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 
   @@index([accountId, status])
 }
 
 model Invoice {
-  id         String          @id @default(cuid())
-  number     String          @unique
-  account    CustomerAccount @relation(fields: [accountId], references: [id])
-  accountId  String
-  order      Order?          @relation(fields: [orderId], references: [id])
-  orderId    String?         @unique
-  status     InvoiceStatus   @default(DRAFT)
-  currency   String          @default("USD")
-  amount     Int             @default(0)
-  issuedAt   DateTime?
-  dueAt      DateTime?
-  paidAt     DateTime?
-  payments   Payment[]
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id        String          @id @default(cuid())
+  number    String          @unique
+  account   CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId String
+  order     Order?          @relation(fields: [orderId], references: [id])
+  orderId   String?         @unique
+  status    InvoiceStatus   @default(DRAFT)
+  currency  String          @default("USD")
+  amount    Int             @default(0)
+  issuedAt  DateTime?
+  dueAt     DateTime?
+  paidAt    DateTime?
+  payments  Payment[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 }
 
 // A purchased service (domain or hosting) owned by a customer.
@@ -338,29 +338,29 @@ model CustomerService {
 }
 
 model Subscription {
-  id           String          @id @default(cuid())
-  account      CustomerAccount @relation(fields: [accountId], references: [id])
-  accountId    String
-  service      CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  serviceId    String          @unique
-  billingCycle BillingCycle    @default(YEARLY)
-  status       ServiceStatus   @default(ACTIVE)
-  currentPeriodEnd DateTime?
-  cancelAtPeriodEnd Boolean     @default(false)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
+  id                String          @id @default(cuid())
+  account           CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId         String
+  service           CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId         String          @unique
+  billingCycle      BillingCycle    @default(YEARLY)
+  status            ServiceStatus   @default(ACTIVE)
+  currentPeriodEnd  DateTime?
+  cancelAtPeriodEnd Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 }
 
 model Renewal {
-  id         String          @id @default(cuid())
-  service    CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
-  serviceId  String
-  dueAt      DateTime
-  amount     Int
-  currency   String          @default("USD")
-  status     PaymentStatus   @default(PENDING)
+  id          String          @id @default(cuid())
+  service     CustomerService @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  serviceId   String
+  dueAt       DateTime
+  amount      Int
+  currency    String          @default("USD")
+  status      PaymentStatus   @default(PENDING)
   processedAt DateTime?
-  createdAt  DateTime        @default(now())
+  createdAt   DateTime        @default(now())
 
   @@index([serviceId, status])
 }
@@ -368,16 +368,16 @@ model Renewal {
 // ---------------------------- Support & comms ------------------------------
 
 model SupportTicket {
-  id         String          @id @default(cuid())
-  number     String          @unique
-  account    CustomerAccount @relation(fields: [accountId], references: [id])
-  accountId  String
-  subject    String
-  status     TicketStatus    @default(OPEN)
-  priority   TicketPriority  @default(NORMAL)
-  messages   TicketMessage[]
-  createdAt  DateTime        @default(now())
-  updatedAt  DateTime        @updatedAt
+  id        String          @id @default(cuid())
+  number    String          @unique
+  account   CustomerAccount @relation(fields: [accountId], references: [id])
+  accountId String
+  subject   String
+  status    TicketStatus    @default(OPEN)
+  priority  TicketPriority  @default(NORMAL)
+  messages  TicketMessage[]
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
 
   @@index([accountId, status])
 }
@@ -430,8 +430,52 @@ model BlogPost {
   publishedAt DateTime?
   createdAt   DateTime   @default(now())
   updatedAt   DateTime   @updatedAt
+  /// Shown as the lead story on /resources.
+  featured    Boolean    @default(false)
+  tags        String[]   @default([])
+  /// Optional https image URL; a branded cover is drawn when empty.
+  coverImage  String?
+  authorName  String?
+
+  comments BlogComment[]
+  likes    BlogLike[]
 
   @@index([status, publishedAt])
+}
+
+enum CommentStatus {
+  PENDING
+  APPROVED
+  SPAM
+}
+
+/// Reader comments on blog posts; shown after an admin approves them.
+model BlogComment {
+  id        String        @id @default(cuid())
+  postId    String
+  post      BlogPost      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  name      String
+  email     String
+  body      String
+  status    CommentStatus @default(PENDING)
+  /// Hash of IP + day, for rate limiting; the IP itself is never stored.
+  ipHash    String?
+  createdAt DateTime      @default(now())
+
+  @@index([postId, status, createdAt])
+  @@index([status, createdAt])
+}
+
+/// One like per visitor per post (visitor = random id kept in the browser).
+model BlogLike {
+  id        String   @id @default(cuid())
+  postId    String
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@unique([postId, visitor])
+  @@index([postId])
 }
 
 // Generic key/value CMS blocks for editable content on the corporate site.

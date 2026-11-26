@@ -38,7 +38,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       title: "Website",
       items: [
         { label: "Traffic", href: "/admin/traffic", icon: "chart" },
-        { label: "Content", href: "/admin/content", icon: "content" },
+        { label: "Blog", href: "/admin/blog", icon: "content" },
+        { label: "Content", href: "/admin/content", icon: "websites" },
         { label: "Subscribers", href: "/admin/subscribers", icon: "mail" },
         { label: "Site settings", href: "/admin/settings", icon: "settings" },
       ],

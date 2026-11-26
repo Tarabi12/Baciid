@@ -43,6 +43,7 @@ export const PORTAL_SEGMENTS = new Set([
 ]);
 
 export const ADMIN_SEGMENTS = new Set([
+  "blog",
   "catalogue",
   "content",
   "customers",

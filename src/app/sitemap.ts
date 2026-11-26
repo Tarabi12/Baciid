@@ -1,25 +1,7 @@
 import type { MetadataRoute } from "next";
 import { site } from "@/lib/site";
 import { services } from "@/lib/content/services";
-import { articles } from "@/lib/content/resources";
-import { db } from "@/lib/db";
-
-async function getPublishedPostRoutes(base: string) {
-  try {
-    const posts = await db.blogPost.findMany({
-      where: { status: "PUBLISHED" },
-      select: { slug: true, publishedAt: true, updatedAt: true },
-    });
-    return posts.map((p) => ({
-      url: `${base}/resources/${p.slug}`,
-      lastModified: p.publishedAt ?? p.updatedAt,
-      changeFrequency: "monthly" as const,
-      priority: 0.5,
-    }));
-  } catch {
-    return [];
-  }
-}
+import { getPublishedPosts } from "@/lib/blog";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = site.url.replace(/\/$/, "");
@@ -57,17 +39,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  const articleRoutes = articles.map((a) => ({
-    url: `${base}/resources/${a.slug}`,
-    lastModified: new Date(a.date),
+  // Blog posts (database, or the built-in articles if it is unreachable).
+  const articleRoutes = (await getPublishedPosts()).map((p) => ({
+    url: `${base}/resources/${p.slug}`,
+    lastModified: new Date(p.date),
     changeFrequency: "monthly" as const,
-    priority: 0.5,
+    priority: 0.6,
   }));
 
-  const dbPostRoutes = await getPublishedPostRoutes(base);
-  // De-duplicate static article slugs that also exist in the database.
-  const staticSlugs = new Set(articles.map((a) => `${base}/resources/${a.slug}`));
-  const dbRoutes = dbPostRoutes.filter((r) => !staticSlugs.has(r.url));
-
-  return [...staticRoutes, ...serviceRoutes, ...articleRoutes, ...dbRoutes];
+  return [...staticRoutes, ...serviceRoutes, ...articleRoutes];
 }

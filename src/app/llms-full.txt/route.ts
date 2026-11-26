@@ -5,7 +5,7 @@ import { generalFaqs } from "@/lib/content/faqs";
 import { mission, vision } from "@/lib/content/about";
 import { timesheetCapabilities, timesheetSolutions } from "@/lib/content/timesheet";
 import { getFooterSettings } from "@/lib/cms";
-import { articles } from "@/lib/content/resources";
+import { getPublishedPosts } from "@/lib/blog";
 
 // /llms-full.txt: the whole site's key content as plain text, so AI assistants
 // (ChatGPT, Claude, Perplexity, Gemini) can read and cite Baciid accurately.
@@ -13,7 +13,7 @@ export const revalidate = 3600;
 
 export async function GET() {
   const base = site.url.replace(/\/$/, "");
-  const contact = await getFooterSettings();
+  const [contact, posts] = await Promise.all([getFooterSettings(), getPublishedPosts()]);
   const qa = (list: { q: string; a: string }[]) => list.flatMap((f) => [`### ${f.q}`, "", f.a, ""]);
 
   const lines = [
@@ -85,7 +85,7 @@ export async function GET() {
     ...qa(generalFaqs),
     "## Guides",
     "",
-    ...articles.filter((a) => a.body).map((a) => `- [${a.title}](${base}/resources/${a.slug}): ${a.excerpt}`),
+    ...posts.map((a) => `- [${a.title}](${base}/resources/${a.slug}): ${a.excerpt}`),
   ];
 
   return new Response(lines.filter((l, i, a) => l !== "" || a[i - 1] !== "").join("\n"), {

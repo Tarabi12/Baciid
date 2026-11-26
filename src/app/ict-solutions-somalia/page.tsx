@@ -8,12 +8,11 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { FaqList } from "@/components/sections/faq-list";
 import { getFooterSettings } from "@/lib/cms";
 import { ictFaqs, ictIntro, ictOfferings, ictReasons } from "@/lib/content/ict";
-import { articles } from "@/lib/content/resources";
+import { getPublishedPosts } from "@/lib/blog";
 import { breadcrumbs, faqPage, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 const PATH = "/ict-solutions-somalia";
 const GUIDE_SLUGS = ["ict-solutions-in-somalia-guide", "what-is-business-technology", "what-is-erp", "how-to-register-a-so-domain"];
-const guides = GUIDE_SLUGS.map((s) => articles.find((a) => a.slug === s)).filter((a) => a !== undefined);
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -23,7 +22,8 @@ export const metadata: Metadata = {
 };
 
 export default async function IctSolutionsPage() {
-  const contact = await getFooterSettings();
+  const [contact, posts] = await Promise.all([getFooterSettings(), getPublishedPosts()]);
+  const guides = GUIDE_SLUGS.map((s) => posts.find((a) => a.slug === s)).filter((a) => a !== undefined);
   const facts: { label: string; value: React.ReactNode }[] = [
     { label: "Company", value: "Baciid Enterprise (baciid.com)" },
     { label: "What we do", value: "ICT solutions and business technology" },
