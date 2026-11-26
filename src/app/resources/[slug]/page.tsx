@@ -11,6 +11,7 @@ import { formatArticleDate, getAllArticles } from "@/lib/content/articles-source
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
 import { breadcrumbs, JsonLd, ORG_ID, SITE } from "@/lib/seo";
+import { ArticleBody } from "@/components/resources/article-body";
 
 // Static articles are prerendered; database-backed posts render on demand.
 export const dynamicParams = true;
@@ -50,7 +51,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const category = post?.category || meta?.category || "Articles";
   const excerpt = post?.excerpt ?? meta?.excerpt ?? "";
   const date = (post?.publishedAt ?? post?.createdAt)?.toISOString() ?? meta!.date;
-  const paragraphs = post?.body?.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean) ?? [];
+  const body = (post?.body ?? articles.find((a) => a.slug === slug)?.body ?? "").trim();
   const related = all.filter((a) => a.slug !== slug).sort((a, b) => Number(b.category === category) - Number(a.category === category)).slice(0, 3);
 
   return (
@@ -64,6 +65,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               description: excerpt || undefined,
               datePublished: date,
               articleSection: category,
+              wordCount: body ? body.split(/\s+/).length : undefined,
               url: `${SITE}/resources/${slug}`,
               mainEntityOfPage: `${SITE}/resources/${slug}`,
               author: { "@id": ORG_ID },
@@ -104,14 +106,8 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
       {/* Body */}
       <Container className="max-w-[44rem] py-12 sm:py-16">
-        {paragraphs.length > 0 ? (
-          <div className="space-y-6 text-[1.075rem] leading-[1.85] text-foreground/85">
-            {paragraphs.map((p, i) => (
-              <p key={i} className="whitespace-pre-wrap text-pretty">
-                {p}
-              </p>
-            ))}
-          </div>
+        {body ? (
+          <ArticleBody text={body} />
         ) : (
           <div className="rounded-2xl border border-border bg-surface-muted p-8">
             <p className="font-display text-xl text-foreground">The full article is on its way</p>

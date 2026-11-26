@@ -1,4 +1,5 @@
 import type { IconName } from "@/components/ui/icon";
+import { articleBodies } from "./article-bodies";
 
 export type ResourceCategory = { name: string; icon: IconName; description: string };
 
@@ -19,22 +20,55 @@ export type Article = {
   readingTime: string;
   date: string; // ISO
   featured?: boolean;
+  /** Full text (see article-bodies.ts); absent for posts still being written. */
+  body?: string;
 };
 
 /**
- * Placeholder editorial entries. Replace with CMS/database-driven content.
+ * Built-in articles (database posts from Admin → Content are listed first).
  * No fabricated data, statistics, or client results are included.
  */
-export const articles: Article[] = [
+const rawArticles: Omit<Article, "readingTime" | "body">[] = [
+  {
+    slug: "ict-solutions-in-somalia-guide",
+    title: "ICT solutions in Somalia: a practical guide for businesses",
+    category: "Business Guides",
+    excerpt:
+      "What ICT solutions a business in Somalia needs, where to start, and how to choose the right ICT partner.",
+    date: "2026-11-26",
+    featured: true,
+  },
+  {
+    slug: "what-is-business-technology",
+    title: "What is business technology? A plain guide for business owners",
+    category: "Technology Insights",
+    excerpt:
+      "Business technology explained simply: the main types, why it matters for small businesses, and how to adopt it without overspending.",
+    date: "2026-11-26",
+  },
+  {
+    slug: "how-to-register-a-so-domain",
+    title: "How to register a .so domain for your business",
+    category: "Cloud & Hosting Guides",
+    excerpt:
+      "A step-by-step guide to choosing and registering a .so domain, checking if a name is taken, and putting it to work.",
+    date: "2026-11-26",
+  },
+  {
+    slug: "what-is-erp",
+    title: "What is ERP, and does your business need one?",
+    category: "Technology Insights",
+    excerpt:
+      "ERP explained: how it works, the signs your business needs one, and how to implement it successfully.",
+    date: "2026-11-26",
+  },
   {
     slug: "connecting-operations-to-your-accounting-core",
     title: "Connecting daily operations to your accounting core",
     category: "Technology Insights",
     excerpt:
       "Why connected systems turn everyday business activity into information management can actually use.",
-    readingTime: "5 min read",
     date: "2026-09-01",
-    featured: true,
   },
   {
     slug: "choosing-the-right-hosting-for-your-business",
@@ -42,7 +76,6 @@ export const articles: Article[] = [
     category: "Cloud & Hosting Guides",
     excerpt:
       "A simple framework for matching a hosting package to the size and goals of your website.",
-    readingTime: "4 min read",
     date: "2026-08-20",
   },
   {
@@ -51,7 +84,6 @@ export const articles: Article[] = [
     category: "Accounting & Finance",
     excerpt:
       "Preparation steps that make period-end and year-end closing smoother and more accurate.",
-    readingTime: "6 min read",
     date: "2026-08-05",
   },
   {
@@ -60,7 +92,15 @@ export const articles: Article[] = [
     category: "Business Guides",
     excerpt:
       "The structure, clarity, and details that help a website build trust with real customers.",
-    readingTime: "5 min read",
     date: "2026-07-18",
   },
 ];
+
+const WPM = 220;
+
+/** Built-in articles with their full text and an estimated reading time. */
+export const articles: Article[] = rawArticles.map((a) => {
+  const body = articleBodies[a.slug];
+  const words = `${a.excerpt} ${body ?? ""}`.trim().split(/\s+/).length;
+  return { ...a, body, readingTime: `${Math.max(2, Math.round(words / WPM))} min read` };
+});

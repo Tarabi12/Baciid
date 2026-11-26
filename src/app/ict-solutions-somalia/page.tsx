@@ -8,9 +8,12 @@ import { CtaBand } from "@/components/sections/cta-band";
 import { FaqList } from "@/components/sections/faq-list";
 import { getFooterSettings } from "@/lib/cms";
 import { ictFaqs, ictIntro, ictOfferings, ictReasons } from "@/lib/content/ict";
+import { articles } from "@/lib/content/resources";
 import { breadcrumbs, faqPage, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 const PATH = "/ict-solutions-somalia";
+const GUIDE_SLUGS = ["ict-solutions-in-somalia-guide", "what-is-business-technology", "what-is-erp", "how-to-register-a-so-domain"];
+const guides = GUIDE_SLUGS.map((s) => articles.find((a) => a.slug === s)).filter((a) => a !== undefined);
 
 export const metadata: Metadata = {
   alternates: { canonical: PATH },
@@ -172,6 +175,27 @@ export default async function IctSolutionsPage() {
             description="Straight answers about business technology, domains, payments and getting started."
           />
           <FaqList faqs={ictFaqs} />
+        </div>
+      </Section>
+
+      {/* Guides */}
+      <Section>
+        <SectionHeading eyebrow="Guides" title="Learn more before you decide." className="mb-10 max-w-2xl" />
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {guides.map((g) => (
+            <Link
+              key={g.slug}
+              href={`/resources/${g.slug}`}
+              className="group flex h-full flex-col rounded-2xl border border-border bg-surface p-6 shadow-[var(--shadow-soft)] transition-all duration-200 hover:-translate-y-0.5 hover:border-plum-600 hover:shadow-[var(--shadow-card)]"
+            >
+              <p className="text-[12px] font-medium uppercase tracking-[0.12em] text-plum-700 dark:text-plum-300">{g.category}</p>
+              <h3 className="mt-3 flex-1 font-display text-lg leading-snug text-foreground">{g.title}</h3>
+              <span className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground group-hover:text-foreground">
+                {g.readingTime}
+                <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-1" />
+              </span>
+            </Link>
+          ))}
         </div>
       </Section>
 
