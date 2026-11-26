@@ -131,7 +131,7 @@ export default async function RootLayout({
           availableLanguage: ["Somali", "English"],
         },
         sameAs: footerSettings.social.map((s) => s.href),
-        knowsAbout: services.map((s) => s.name),
+        knowsAbout: ["ICT solutions", "Business technology", "ERP systems", "Accounting software", "Domain registration", "Web hosting", ...services.map((s) => s.name)],
         makesOffer: services.map((s) => ({
           "@type": "Offer",
           itemOffered: { "@type": "Service", name: s.name, description: s.summary, url: `${site.url}/services/${s.slug}` },

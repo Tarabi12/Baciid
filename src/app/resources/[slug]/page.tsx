@@ -10,6 +10,7 @@ import { articles } from "@/lib/content/resources";
 import { formatArticleDate, getAllArticles } from "@/lib/content/articles-source";
 import { db } from "@/lib/db";
 import { site } from "@/lib/site";
+import { breadcrumbs, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 // Static articles are prerendered; database-backed posts render on demand.
 export const dynamicParams = true;
@@ -54,6 +55,29 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
   return (
     <article>
+      <JsonLd
+        data={{
+          "@graph": [
+            {
+              "@type": "Article",
+              headline: title,
+              description: excerpt || undefined,
+              datePublished: date,
+              articleSection: category,
+              url: `${SITE}/resources/${slug}`,
+              mainEntityOfPage: `${SITE}/resources/${slug}`,
+              author: { "@id": ORG_ID },
+              publisher: { "@id": ORG_ID },
+              image: `${SITE}/opengraph-image`,
+              inLanguage: "en",
+            },
+            breadcrumbs([
+              { name: "Resources", path: "/resources" },
+              { name: title, path: `/resources/${slug}` },
+            ]),
+          ],
+        }}
+      />
       {/* Header */}
       <header className="border-b border-border">
         <Container className="max-w-4xl pb-12 pt-12 sm:pt-16">

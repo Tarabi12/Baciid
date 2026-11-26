@@ -6,7 +6,9 @@ import { Section, SectionHeading, Reveal } from "@/components/ui/section";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { CtaBand } from "@/components/sections/cta-band";
-import { getService, services } from "@/lib/content/services";
+import { FaqList } from "@/components/sections/faq-list";
+import { getService, serviceFaqs, services } from "@/lib/content/services";
+import { breadcrumbs, faqPage, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 export function generateStaticParams() {
   return services.map((s) => ({ slug: s.slug }));
@@ -21,8 +23,8 @@ export async function generateMetadata({
   const service = getService(slug);
   if (!service) return { title: "Service not found" };
   return {
-    title: service.name,
-    description: service.summary,
+    title: `${service.name} in Somalia`,
+    description: `${service.summary} Delivered by Baciid Enterprise for businesses in Somalia.`,
     alternates: { canonical: `/services/${slug}` },
   };
 }
@@ -41,9 +43,41 @@ export default async function ServiceDetailPage({
     .filter((s): s is NonNullable<typeof s> => Boolean(s));
 
   const isCloud = service.slug === "cloud-services";
+  const faqs = serviceFaqs(service);
+  const url = `${SITE}/services/${service.slug}`;
 
   return (
     <>
+      <JsonLd
+        data={{
+          "@graph": [
+            {
+              "@type": "Service",
+              "@id": `${url}#service`,
+              name: service.name,
+              serviceType: service.name,
+              description: `${service.summary} ${service.overview}`,
+              url,
+              provider: { "@id": ORG_ID },
+              areaServed: { "@type": "Country", name: "Somalia" },
+              audience: service.audience.map((a) => ({ "@type": "BusinessAudience", name: a })),
+              hasOfferCatalog: {
+                "@type": "OfferCatalog",
+                name: `${service.name} capabilities`,
+                itemListElement: service.capabilities.map((c) => ({
+                  "@type": "Offer",
+                  itemOffered: { "@type": "Service", name: c },
+                })),
+              },
+            },
+            breadcrumbs([
+              { name: "Solutions", path: "/solutions" },
+              { name: service.name, path: `/services/${service.slug}` },
+            ]),
+            faqPage(faqs),
+          ],
+        }}
+      />
       <PageHeader eyebrow={`Service ${service.index}`} title={service.name} description={service.tagline}>
         <div className="flex flex-col gap-3 sm:flex-row">
           <Button href="/contact#start" withArrow>
@@ -142,9 +176,21 @@ export default async function ServiceDetailPage({
         </div>
       </Section>
 
+      {/* Questions (also FAQPage structured data above) */}
+      <Section muted>
+        <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <SectionHeading
+            eyebrow="Questions"
+            title={`${service.name}: common questions`}
+            description="Straight answers about what we deliver and how we work."
+          />
+          <FaqList faqs={faqs} />
+        </div>
+      </Section>
+
       {/* Related */}
       {related.length > 0 && (
-        <Section muted>
+        <Section>
           <SectionHeading eyebrow="Related solutions" title="Explore what pairs well" className="mb-10 max-w-2xl" />
           <div className="grid gap-5 sm:grid-cols-3">
             {related.map((r, i) => (

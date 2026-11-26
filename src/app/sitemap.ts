@@ -29,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "",
     "/about",
     "/solutions",
+    "/ict-solutions-somalia",
     "/services",
     "/timesheet-accountant",
     "/cloud",
@@ -46,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${base}${path}`,
     lastModified: now,
     changeFrequency: "monthly" as const,
-    priority: path === "" ? 1 : 0.7,
+    priority: path === "" ? 1 : path === "/ict-solutions-somalia" ? 0.9 : 0.7,
   }));
 
   const serviceRoutes = services.map((s) => ({

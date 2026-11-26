@@ -7,9 +7,15 @@ import { BusinessCycleInteractive } from "@/components/home/business-cycle-inter
 import { CtaBand } from "@/components/sections/cta-band";
 import { Button } from "@/components/ui/button";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getCms } from "@/lib/cms";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  title: { absolute: "Baciid Enterprise | ICT Solutions & Business Technology in Somalia" },
+  description:
+    "Baciid Enterprise is a Somali ICT and business technology company: ERP and accounting systems, TimeSheet Accountant, websites, .so domains, web hosting and business email, all from one team.",
+};
 
 export default async function HomePage() {
   const heroSubtitle = await getCms("home.hero.subtitle");
@@ -26,7 +32,15 @@ export default async function HomePage() {
             <SectionHeading
               eyebrow="Products & Services"
               title="Everything in one place."
-              description="Complementary areas that support a business from its financial core to its digital presence."
+              description={
+                <>
+                  Complementary areas that support a business from its financial core to its digital presence. See all our{" "}
+                  <Link href="/ict-solutions-somalia" className="font-medium text-foreground underline underline-offset-4 hover:text-plum-700">
+                    ICT solutions in Somalia
+                  </Link>
+                  .
+                </>
+              }
               className="max-w-2xl"
             />
             <Button href="/solutions" variant="ghost" withArrow className="shrink-0">

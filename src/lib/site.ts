@@ -13,7 +13,7 @@ export const site = {
   location: "Somalia",
   tagline: "One partner. Multiple business needs. Practical solutions.",
   description:
-    "Baciid Enterprise is a business technology and professional services company helping businesses become more organized, digital, financially informed, and operationally efficient.",
+    "Baciid Enterprise is a Somali ICT and business technology company helping businesses become more organized, digital, financially informed, and operationally efficient.",
   positioning:
     "We help businesses work smarter, manage better, and build for growth.",
   timesheetAppUrl:
@@ -176,6 +176,7 @@ export const footerNav = {
   ],
   Company: [
     { label: "About", href: "/about" },
+    { label: "ICT solutions in Somalia", href: "/ict-solutions-somalia" },
     { label: "Contact", href: "/contact" },
     { label: "Careers", href: "/contact#careers" },
     { label: "Resources", href: "/resources" },

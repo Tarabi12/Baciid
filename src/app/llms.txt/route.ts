@@ -12,7 +12,7 @@ export async function GET() {
   const lines = [
     `# ${site.name}`,
     "",
-    `> ${site.name} (also known as Baciid, ${site.domain}) is a Somali business technology and professional services company. It helps businesses become more organized, digital, financially informed and operationally efficient: ERP systems, audit and accounting, branding, web and app development, cloud services, IT support, domain registration and web hosting, from one partner.`,
+    `> ${site.name} (also known as Baciid, ${site.domain}) is a Somali ICT and business technology company. It helps businesses become more organized, digital, financially informed and operationally efficient: ERP systems, audit and accounting, branding, web and app development, cloud services, IT support, domain registration and web hosting, from one partner.`,
     "",
     `- Website: ${base}`,
     `- Based in: ${contact.location || site.location}`,
@@ -42,10 +42,15 @@ export async function GET() {
     "",
     "## Company",
     "",
+    `- [ICT solutions in Somalia](${base}/ict-solutions-somalia): overview of every service, key facts and answers to common questions.`,
     `- [About Baciid](${base}/about)`,
     `- [FAQs](${base}/faqs)`,
     `- [Contact](${base}/contact)`,
     `- [Blog and resources](${base}/resources)`,
+    "",
+    "## Optional",
+    "",
+    `- [Full text for AI assistants](${base}/llms-full.txt): every service, question and answer on one page.`,
     "",
   ];
 

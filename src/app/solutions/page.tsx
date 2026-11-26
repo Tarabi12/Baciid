@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/solutions" },
   title: "Solutions",
   description:
-    "Explore Baciid Enterprise's five solution areas: ERP Solutions, Audit & Accounting, Branding, Web Development, and Cloud Services.",
+    "Explore Baciid Enterprise's six solution areas: ERP Solutions, Audit & Accounting, Branding, Web Development, Cloud Services, and IT Consulting & Support.",
 };
 
 export default function SolutionsPage() {

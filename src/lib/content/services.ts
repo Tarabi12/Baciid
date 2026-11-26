@@ -312,3 +312,36 @@ export const services: Service[] = [
 export function getService(slug: string) {
   return services.find((s) => s.slug === slug);
 }
+
+const list = (items: string[]) =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
+/**
+ * Question-and-answer pairs for a service page, built only from the service's
+ * own content. Each answer leads with the direct answer so search engines and
+ * AI assistants can quote it as-is.
+ */
+export function serviceFaqs(s: Service): { q: string; a: string }[] {
+  return [
+    {
+      q: `What does the ${s.name} service from Baciid Enterprise cover?`,
+      a: `${s.summary} ${s.overview}`,
+    },
+    {
+      q: `What is included in Baciid's ${s.name} service?`,
+      a: `It includes ${list(s.capabilities.map((c) => c.toLowerCase()))}.`,
+    },
+    {
+      q: `Who is the ${s.name} service for?`,
+      a: `It is built for ${list(s.audience.map((x) => x.toLowerCase()))}.`,
+    },
+    {
+      q: `How does Baciid deliver ${s.name}?`,
+      a: `In ${s.process.length} steps. ${s.process.map((p, i) => `${i + 1}. ${p.title}: ${p.description}`).join(" ")}`,
+    },
+    {
+      q: `Does Baciid provide ${s.name} in Somalia?`,
+      a: `Yes. Baciid Enterprise provides ${s.name} to businesses across Somalia, with support in Somali and English. Email info@baciid.com or use the contact page on baciid.com to get started.`,
+    },
+  ];
+}
