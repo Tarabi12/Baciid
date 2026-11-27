@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/dashboard/status-badge";
 import { TestEmailForm } from "@/components/admin/test-email-form";
 import { PosthogForm } from "@/components/admin/posthog-form";
 import { getCmsValue } from "@/lib/cms";
+import { r2Config } from "@/lib/r2";
 
 export const metadata: Metadata = { title: "Integrations" };
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export default async function IntegrationsPage() {
   const reseller = getResellerProvider();
   const resellerKey = Boolean(process.env.TWENTYI_API_KEY || process.env.RESELLER_API_KEY || process.env.TWENTYI_BEARER_TOKEN);
 
+  const r2 = r2Config();
   const emailReady = email.provider === "resend" && email.hasResendKey;
   const [posthogKey, posthogRegion] = await Promise.all([
     getCmsValue("analytics.posthog.key"),
@@ -110,6 +112,34 @@ export default async function IntegrationsPage() {
             Find the key in PostHog under Settings → Project → Project API key (it starts with phc_ and is safe to
             share). Pick the region your PostHog account is in. Leave the key empty to turn tracking off.
           </p>
+        </Panel>
+
+        <Panel
+          title="Image storage (Cloudflare R2)"
+          description="Where images uploaded in the Blog editor are kept."
+          actions={<StatusBadge status={r2.ready ? "active" : "pending"} label={r2.ready ? "R2 connected" : "Using database"} />}
+        >
+          <DetailList
+            columns={3}
+            items={[
+              { label: "R2_BUCKET", value: r2.bucket ? <span className="font-mono text-[13px]">{r2.bucket}</span> : "Missing" },
+              { label: "R2_PUBLIC_URL", value: r2.publicUrl ? <span className="font-mono text-[13px]">{r2.publicUrl}</span> : "Missing" },
+              {
+                label: "Access keys",
+                value: r2.accountId && r2.accessKeyId && r2.secretAccessKey ? "Set" : "Missing",
+              },
+            ]}
+          />
+          {!r2.ready && (
+            <div className="mt-5">
+              <Notice tone="warning" title="Uploads are stored in the database">
+                Add <code className="font-mono text-[12px]">R2_ACCOUNT_ID</code>, <code className="font-mono text-[12px]">R2_ACCESS_KEY_ID</code>,{" "}
+                <code className="font-mono text-[12px]">R2_SECRET_ACCESS_KEY</code>, <code className="font-mono text-[12px]">R2_BUCKET</code> and{" "}
+                <code className="font-mono text-[12px]">R2_PUBLIC_URL</code> to <code className="font-mono text-[12px]">/var/www/baciid/.env</code>, then run{" "}
+                <code className="font-mono text-[12px]">pm2 restart baciid --update-env</code>.
+              </Notice>
+            </div>
+          )}
         </Panel>
 
         <Panel title="Payments" description="Mobile money is confirmed manually from Orders.">

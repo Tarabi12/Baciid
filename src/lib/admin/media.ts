@@ -3,7 +3,9 @@
 import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAccessAdmin } from "@/lib/auth/roles";
-import { mediaUrl } from "@/lib/media";
+import { randomBytes } from "node:crypto";
+import { mediaExt, mediaUrl } from "@/lib/media";
+import { putR2Object, r2Config } from "@/lib/r2";
 
 export type UploadResult = { url?: string; error?: string; width?: number | null; height?: number | null };
 
@@ -57,6 +59,19 @@ export async function uploadImageAction(formData: FormData): Promise<UploadResul
       // Image processing unavailable or failed: store the original file.
       data = input;
       mime = kind;
+    }
+  }
+
+  // Cloudflare R2 when configured; otherwise the database.
+  if (r2Config().ready) {
+    const now = new Date();
+    const key = `blog/${now.getUTCFullYear()}/${String(now.getUTCMonth() + 1).padStart(2, "0")}/${randomBytes(10).toString("hex")}.${mediaExt(mime)}`;
+    try {
+      const url = await putR2Object(key, data, mime);
+      return { url, width, height };
+    } catch (err) {
+      console.error("[media] R2 upload failed:", err instanceof Error ? err.message : err);
+      return { error: "The image couldn't be saved to storage. Please try again." };
     }
   }
 

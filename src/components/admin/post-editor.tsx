@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState } from "react";
 import { Heading2, Heading3, List, ListOrdered, Eye, PenLine, ImagePlus, Loader2 } from "lucide-react";
 import { uploadImageAction } from "@/lib/admin/media";
+import { prepareImage } from "@/lib/prepare-image";
 import { CoverUpload } from "@/components/admin/cover-upload";
 import { savePostAction, type BlogFormState } from "@/lib/admin/blog";
 import { ArticleBody } from "@/components/resources/article-body";
@@ -58,7 +59,7 @@ export function PostEditor({ post, categories, siteUrl }: { post: EditablePost; 
     setImgError("");
     setImgBusy(true);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", await prepareImage(file));
     const res = await uploadImageAction(fd).catch(() => ({ error: "Upload failed. Check your connection and try again.", url: undefined }));
     setImgBusy(false);
     if (!res.url) {

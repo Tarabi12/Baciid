@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ImagePlus, Loader2, RefreshCw, Trash2, UploadCloud } from "lucide-react";
 import { uploadImageAction } from "@/lib/admin/media";
 import { isAllowedImageSrc } from "@/lib/media";
+import { prepareImage } from "@/lib/prepare-image";
 import { cn } from "@/lib/utils";
 
 /** Cover image picker: drag & drop or browse to upload, or paste a link. Posts the value as "coverImage". */
@@ -18,7 +19,7 @@ export function CoverUpload({ value, onChange }: { value: string; onChange: (v: 
     setError("");
     setBusy(true);
     const fd = new FormData();
-    fd.append("file", file);
+    fd.append("file", await prepareImage(file));
     const res = await uploadImageAction(fd).catch(() => ({ error: "Upload failed. Check your connection and try again.", url: undefined }));
     setBusy(false);
     if (res.url) onChange(res.url);

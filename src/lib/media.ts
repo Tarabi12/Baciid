@@ -1,11 +1,18 @@
-/** Uploaded images (Admin → Blog), stored in the database and served at /media/<id>.<ext>. */
+/**
+ * Uploaded images (Admin → Blog). New uploads go to Cloudflare R2 (full https://
+ * URLs); older ones live in the database and are served at /media/<id>.<ext>.
+ */
 
 export const MEDIA_PREFIX = "/media/";
 
 const EXT: Record<string, string> = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png", "image/gif": "gif" };
 
+export function mediaExt(mime: string) {
+  return EXT[mime] ?? "bin";
+}
+
 export function mediaUrl(id: string, mime: string) {
-  return `${MEDIA_PREFIX}${id}.${EXT[mime] ?? "bin"}`;
+  return `${MEDIA_PREFIX}${id}.${mediaExt(mime)}`;
 }
 
 /** An uploaded image path like /media/clx123.webp */
