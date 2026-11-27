@@ -10,24 +10,16 @@ import { cn } from "@/lib/utils";
 /* ------------------------------ Table of contents ------------------------------ */
 
 /** "In this article": links to each heading, highlighting the one being read. */
-export function ArticleToc({ headings, progress = false }: { headings: Heading[]; progress?: boolean }) {
+export function ArticleToc({ headings }: { headings: Heading[] }) {
   const [active, setActive] = useState(headings[0]?.id ?? "");
-  const [read, setRead] = useState(0);
 
   useEffect(() => {
     const els = headings.map((h) => document.getElementById(h.id)).filter((e): e is HTMLElement => Boolean(e));
-    const body = document.getElementById("article-body");
+    if (els.length === 0) return;
     const onScroll = () => {
-      if (els.length) {
-        let current = els[0].id;
-        for (const el of els) if (el.getBoundingClientRect().top - 140 <= 0) current = el.id;
-        setActive(current);
-      }
-      if (body) {
-        const r = body.getBoundingClientRect();
-        const total = r.height - window.innerHeight * 0.6;
-        setRead(Math.min(100, Math.max(0, Math.round((-r.top / Math.max(total, 1)) * 100))));
-      }
+      let current = els[0].id;
+      for (const el of els) if (el.getBoundingClientRect().top - 140 <= 0) current = el.id;
+      setActive(current);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -35,49 +27,25 @@ export function ArticleToc({ headings, progress = false }: { headings: Heading[]
   }, [headings]);
 
   if (headings.length === 0) return null;
-  const activeIndex = headings.findIndex((h) => h.id === active);
 
   return (
     <nav aria-label="In this article">
-      {progress && (
-        <div className="mb-4 flex items-center gap-3">
-          <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted">
-            <div className="h-full rounded-full bg-gradient-to-r from-plum-600 to-plum-400 transition-[width] duration-300" style={{ width: `${read}%` }} />
-          </div>
-          <span className="w-9 text-right text-[12px] font-medium tabular-nums text-muted-foreground">{read}%</span>
-        </div>
-      )}
-      <ol className="space-y-0.5">
-        {headings.map((h, i) => {
-          const isActive = active === h.id;
-          const done = i < activeIndex;
-          return (
-            <li key={h.id}>
-              <a
-                href={`#${h.id}`}
-                className={cn(
-                  "group flex items-start gap-3 rounded-lg px-2.5 py-2 text-[14px] leading-snug transition-colors",
-                  isActive ? "bg-plum-50 text-foreground dark:bg-plum-600/15" : "text-muted-foreground hover:bg-surface-muted hover:text-foreground",
-                )}
-              >
-                <span
-                  className={cn(
-                    "mt-px flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold tabular-nums transition-colors",
-                    isActive
-                      ? "bg-plum-600 text-white"
-                      : done
-                        ? "bg-plum-100 text-plum-700 dark:bg-plum-600/25 dark:text-plum-200"
-                        : "bg-surface-muted text-muted-foreground group-hover:text-foreground",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                <span className={cn(isActive && "font-medium")}>{h.text}</span>
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+      <ul className="border-l border-border">
+        {headings.map((h) => (
+          <li key={h.id}>
+            <a
+              href={`#${h.id}`}
+              aria-current={active === h.id ? "location" : undefined}
+              className={cn(
+                "-ml-px block border-l-2 py-1.5 pl-4 text-[14px] leading-snug transition-colors",
+                active === h.id ? "border-plum-600 text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
