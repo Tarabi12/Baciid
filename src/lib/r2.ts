@@ -28,14 +28,23 @@ export async function putR2Object(key: string, body: Uint8Array, contentType: st
     region: "auto",
   });
   const endpoint = `https://${cfg.accountId}.r2.cloudflarestorage.com/${cfg.bucket}/${key}`;
-  const res = await client.fetch(endpoint, {
+  const bytes = new Uint8Array(body);
+  const signed = await client.sign(endpoint, {
     method: "PUT",
-    body,
+    body: bytes,
     headers: {
       "Content-Type": contentType,
       // Keys are unique per upload, so the file never changes.
       "Cache-Control": "public, max-age=31536000, immutable",
     },
+  });
+  // Send the raw bytes, not the signed Request object: Next.js rebuilds Request
+  // inputs with a streamed body, which drops Content-Length and R2 rejects it (411).
+  const res = await fetch(signed.url, {
+    method: "PUT",
+    headers: signed.headers,
+    body: bytes,
+    cache: "no-store",
   });
   if (!res.ok) {
     const detail = (await res.text().catch(() => "")).slice(0, 300);
