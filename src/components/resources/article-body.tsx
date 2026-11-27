@@ -1,9 +1,10 @@
 import { extractHeadings } from "@/lib/blog-text";
+import { isAllowedImageSrc } from "@/lib/media";
 
 /**
  * Renders an article body written in a small subset of Markdown:
  *   "## Heading" / "### Subheading", "- item" lists, "1. item" numbered lists,
- *   and plain paragraphs separated by blank lines.
+ *   "![caption](/media/…)" images, and plain paragraphs separated by blank lines.
  * Real headings and lists help readers skim and help search engines and AI
  * assistants pick out the answer to a question.
  */
@@ -31,6 +32,16 @@ export function ArticleBody({ text }: { text: string }) {
             <h3 key={i} id={ids[next++]} className="!mt-9 scroll-mt-28 font-display text-xl leading-snug text-foreground">
               {block.slice(4)}
             </h3>
+          );
+        }
+        const img = /^!\[([^\]]*)\]\(([^)\s]+)\)$/.exec(block);
+        if (img && isAllowedImageSrc(img[2])) {
+          return (
+            <figure key={i} className="!my-10">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={img[2]} alt={img[1]} loading="lazy" decoding="async" className="w-full rounded-2xl border border-border object-cover" />
+              {img[1] && <figcaption className="mt-3 text-center text-sm text-muted-foreground">{img[1]}</figcaption>}
+            </figure>
           );
         }
         const lines = block.split("\n").map((l) => l.trim());

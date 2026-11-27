@@ -534,4 +534,20 @@ model PageView {
   browser   String?
 
   @@index([createdAt])
+  @@index([path])
+}
+
+/// Images uploaded from the admin (blog covers and in-article images), served at /media/<id>.<ext>.
+model MediaFile {
+  id         String   @id @default(cuid())
+  name       String
+  mime       String
+  size       Int
+  width      Int?
+  height     Int?
+  data       Bytes
+  uploadedBy String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }

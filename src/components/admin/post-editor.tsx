@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useRef, useState } from "react";
-import { Heading2, Heading3, List, ListOrdered, Eye, PenLine } from "lucide-react";
+import { Heading2, Heading3, List, ListOrdered, Eye, PenLine, ImagePlus, Loader2 } from "lucide-react";
+import { uploadImageAction } from "@/lib/admin/media";
+import { CoverUpload } from "@/components/admin/cover-upload";
 import { savePostAction, type BlogFormState } from "@/lib/admin/blog";
 import { ArticleBody } from "@/components/resources/article-body";
 import { btn } from "@/components/dashboard/kit";
@@ -46,6 +48,38 @@ export function PostEditor({ post, categories, siteUrl }: { post: EditablePost; 
   const [cover, setCover] = useState(post.coverImage);
   const [tab, setTab] = useState<"write" | "preview">("write");
   const area = useRef<HTMLTextAreaElement>(null);
+  const imgInput = useRef<HTMLInputElement>(null);
+  const [imgBusy, setImgBusy] = useState(false);
+  const [imgError, setImgError] = useState("");
+
+  /** Upload an image and put "![caption](url)" on its own line at the cursor, with the caption selected. */
+  async function insertImage(file: File) {
+    const el = area.current;
+    setImgError("");
+    setImgBusy(true);
+    const fd = new FormData();
+    fd.append("file", file);
+    const res = await uploadImageAction(fd).catch(() => ({ error: "Upload failed. Check your connection and try again.", url: undefined }));
+    setImgBusy(false);
+    if (!res.url) {
+      setImgError(res.error ?? "Upload failed.");
+      return;
+    }
+    const pos = el ? el.selectionEnd : body.length;
+    const before = body.slice(0, pos).replace(/\s+$/, "");
+    const after = body.slice(pos).replace(/^\s+/, "");
+    const caption = "Describe the image";
+    const block = `![${caption}](${res.url})`;
+    const head = before ? before + "\n\n" : "";
+    setBody(head + block + (after ? "\n\n" + after : "\n"));
+    setTab("write");
+    requestAnimationFrame(() => {
+      if (!el) return;
+      el.focus();
+      const start = head.length + 2;
+      el.setSelectionRange(start, start + caption.length);
+    });
+  }
 
   /** Put a Markdown prefix at the start of the current line(s). */
   function prefix(mark: string) {
@@ -171,15 +205,53 @@ export function PostEditor({ post, categories, siteUrl }: { post: EditablePost; 
                     <Ico className="size-4" />
                   </button>
                 ))}
+                <span className="mx-1 h-5 w-px bg-border" aria-hidden />
+                <button
+                  type="button"
+                  title="Insert image"
+                  aria-label="Insert image"
+                  disabled={imgBusy}
+                  onClick={() => imgInput.current?.click()}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-muted-foreground hover:bg-surface-muted hover:text-foreground disabled:opacity-60"
+                >
+                  {imgBusy ? <Loader2 className="size-4 animate-spin" /> : <ImagePlus className="size-4" />}
+                  <span className="hidden sm:inline">{imgBusy ? "Uploading…" : "Image"}</span>
+                </button>
+                <input
+                  ref={imgInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  className="hidden"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    e.target.value = "";
+                    if (f) insertImage(f);
+                  }}
+                />
               </div>
             )}
           </div>
+          {imgError && <p className="border-b border-border bg-red-500/[0.06] px-4 py-2 text-[13px] text-red-600 dark:text-red-400">{imgError}</p>}
 
           <textarea
             ref={area}
             name="body"
             value={body}
             onChange={(e) => setBody(e.target.value)}
+            onPaste={(e) => {
+              const f = [...e.clipboardData.files].find((x) => x.type.startsWith("image/"));
+              if (f) {
+                e.preventDefault();
+                insertImage(f);
+              }
+            }}
+            onDrop={(e) => {
+              const f = [...e.dataTransfer.files].find((x) => x.type.startsWith("image/"));
+              if (f) {
+                e.preventDefault();
+                insertImage(f);
+              }
+            }}
             rows={24}
             placeholder={"Start with a short paragraph that answers the question directly.\n\n## A heading\n\nA paragraph. Leave a blank line between paragraphs.\n\n- A bulleted item\n- Another item"}
             className={cn("block w-full resize-y bg-surface px-5 py-4 font-mono text-[13.5px] leading-relaxed text-foreground outline-none", tab !== "write" && "hidden")}
@@ -192,7 +264,7 @@ export function PostEditor({ post, categories, siteUrl }: { post: EditablePost; 
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-[12px] text-muted-foreground">
             <span>
-              <code className="font-mono">## Heading</code> · <code className="font-mono">- list</code> · <code className="font-mono">1. steps</code> · blank line = new paragraph
+              <code className="font-mono">## Heading</code> · <code className="font-mono">- list</code> · <code className="font-mono">1. steps</code> · blank line = new paragraph · paste or drop images
             </span>
             <span className="tabular-nums">
               {words} words · {readingTime(body)}
@@ -264,21 +336,7 @@ export function PostEditor({ post, categories, siteUrl }: { post: EditablePost; 
         </SidePanel>
 
         <SidePanel title="Cover image">
-          <label className={labelCls}>
-            Image link (optional)
-            <input
-              name="coverImage"
-              value={cover}
-              onChange={(e) => setCover(e.target.value.trim())}
-              placeholder="https://…/image.jpg"
-              className={cn(input, "mt-1.5 h-9")}
-            />
-            <span className="mt-1 block text-[12px] font-normal text-muted-foreground">Leave empty for the branded cover.</span>
-          </label>
-          {/^https:\/\/\S+$/i.test(cover) && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt="" className="aspect-[16/9] w-full rounded-md border border-border object-cover" />
-          )}
+          <CoverUpload value={cover} onChange={setCover} />
         </SidePanel>
       </div>
     </form>

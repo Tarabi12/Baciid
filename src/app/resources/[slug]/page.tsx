@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { MessageCircle } from "lucide-react";
+import { ChevronRight, Clock, Eye, Hash, ListOrdered, Mail, MessageCircle, MessagesSquare, Newspaper } from "lucide-react";
+import { categoryIcon } from "@/components/resources/article-cover";
+import { absoluteImage } from "@/lib/media";
+import { StickySidebar } from "@/components/resources/sticky-sidebar";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
@@ -10,7 +13,7 @@ import { ArticleBody } from "@/components/resources/article-body";
 import { PostCover, PostThumb } from "@/components/resources/post-cover";
 import { ArticleToc, CommentForm, LikeButton, ShareButtons } from "@/components/resources/article-interactions";
 import { formatPostDate, getPublishedPost, getPublishedPosts, getRecentComments, topicsFrom } from "@/lib/blog";
-import { extractHeadings, wordCount } from "@/lib/blog-text";
+import { extractHeadings, topicSlug, wordCount } from "@/lib/blog-text";
 import { breadcrumbs, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 // Pages are cached and refreshed when a post or comment changes (revalidatePath in the admin actions).
@@ -39,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       modifiedTime: post.updatedAt,
       section: post.category,
       tags: post.tags,
-      ...(post.coverImage ? { images: [{ url: post.coverImage }] } : {}),
+      ...(post.coverImage ? { images: [{ url: absoluteImage(post.coverImage, SITE) }] } : {}),
     },
   };
 }
@@ -53,13 +56,44 @@ function initials(name: string) {
     .toUpperCase();
 }
 
-function SidebarBlock({ title, children }: { title: string; children: React.ReactNode }) {
+function SidebarCard({
+  title,
+  icon: IconCmp,
+  action,
+  children,
+}: {
+  title: string;
+  icon: React.ComponentType<{ className?: string }>;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="border-t-2 border-foreground pt-4">
-      <h2 className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">{title}</h2>
-      <div className="mt-4">{children}</div>
+    <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div className="flex items-center justify-between gap-3 border-b border-border pb-3.5">
+        <h2 className="flex items-center gap-2.5 text-[15px] font-semibold text-foreground">
+          <span className="flex size-7 items-center justify-center rounded-lg bg-plum-50 text-plum-700 dark:bg-plum-600/15 dark:text-plum-200">
+            <IconCmp className="size-4" />
+          </span>
+          {title}
+        </h2>
+        {action}
+      </div>
+      <div className="pt-4">{children}</div>
     </section>
   );
+}
+
+const AVATAR_TONES = [
+  "from-plum-500 to-plum-800",
+  "from-sky-500 to-indigo-700",
+  "from-emerald-500 to-teal-700",
+  "from-amber-500 to-orange-700",
+  "from-rose-500 to-pink-700",
+];
+function avatarTone(name: string) {
+  let h = 0;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_TONES[h % AVATAR_TONES.length];
 }
 
 export default async function ArticlePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -75,6 +109,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
     .filter((a) => a.slug !== post.slug)
     .sort((a, b) => Number(b.category === post.category) - Number(a.category === post.category))
     .slice(0, 3);
+  // Show "Updated" only when the post was edited on a later day than it was published.
+  const updated = post.updatedAt.slice(0, 10) > post.date.slice(0, 10);
+  const minutes = post.readingTime.replace(/\D+/g, "") || "2";
+  const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+  const stats = [
+    { icon: Clock, value: minutes, label: plural(Number(minutes), "minute read", "minutes read") },
+    { icon: MessageCircle, value: post.comments.toLocaleString("en-US"), label: plural(post.comments, "comment", "comments") },
+    { icon: Eye, value: post.views.toLocaleString("en-US"), label: plural(post.views, "view", "views") },
+  ];
+  const image = post.coverImage ? absoluteImage(post.coverImage, SITE) : `${SITE}/opengraph-image`;
 
   return (
     <article>
@@ -94,9 +138,10 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               mainEntityOfPage: url,
               author: { "@id": ORG_ID },
               publisher: { "@id": ORG_ID },
-              image: post.coverImage || `${SITE}/opengraph-image`,
+              image,
               inLanguage: "en",
               interactionStatistic: [
+                { "@type": "InteractionCounter", interactionType: "https://schema.org/ReadAction", userInteractionCount: post.views },
                 { "@type": "InteractionCounter", interactionType: "https://schema.org/LikeAction", userInteractionCount: post.likes },
                 { "@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: post.comments },
               ],
@@ -116,40 +161,90 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
       />
 
       {/* Header */}
-      <header className="border-b border-border">
-        <Container className="pb-10 pt-10 sm:pt-14">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground">
+      <header className="relative isolate overflow-hidden border-b border-border bg-surface-muted/50">
+        {/* Soft brand light and a faint dot grid */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -top-40 left-1/2 h-[28rem] w-[56rem] -translate-x-1/2 rounded-full bg-plum-600/[0.09] blur-3xl dark:bg-plum-600/[0.16]" />
+          <div
+            className="absolute inset-0 text-foreground/[0.05] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_75%)]"
+            style={{ backgroundImage: "radial-gradient(circle, currentColor 1px, transparent 1.3px)", backgroundSize: "22px 22px" }}
+          />
+        </div>
+
+        <Container className="pb-32 pt-10 sm:pb-40 sm:pt-14">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center justify-center gap-1.5 text-[13px] text-muted-foreground">
+            <Link href="/" className="hover:text-foreground">
+              Home
+            </Link>
+            <ChevronRight className="size-3.5 opacity-50" />
             <Link href="/resources" className="hover:text-foreground">
               Resources
             </Link>
-            <Icon name="arrow" className="size-3.5 opacity-50" />
-            <Link href={`/resources?category=${topicsFrom([post]).at(0)?.slug ?? ""}`} className="hover:text-foreground">
+            <ChevronRight className="size-3.5 opacity-50" />
+            <span className="max-w-[16rem] truncate text-foreground/80">{post.title}</span>
+          </nav>
+
+          <div className="mx-auto mt-8 max-w-4xl text-center">
+            <Link
+              href={`/resources?category=${topicSlug(post.category)}`}
+              className="inline-flex items-center gap-2 rounded-full border border-plum-600/20 bg-plum-50 px-3.5 py-1.5 text-[12px] font-semibold uppercase tracking-[0.12em] text-plum-700 transition-colors hover:border-plum-600/40 dark:bg-plum-600/15 dark:text-plum-200"
+            >
+              <Icon name={categoryIcon(post.category)} className="size-3.5" />
               {post.category}
             </Link>
-          </nav>
-          <div className="mt-8 max-w-4xl">
-            <h1 className="text-balance text-4xl leading-[1.08] sm:text-5xl lg:text-[3.3rem]">{post.title}</h1>
-            {post.excerpt && <p className="mt-6 max-w-3xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-xl">{post.excerpt}</p>}
-          </div>
-          <div className="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-4">
-            <div className="flex items-center gap-3 text-sm">
-              <span className="flex size-10 items-center justify-center rounded-full bg-plum-600 text-[13px] font-semibold text-white">
+            <h1 className="mt-6 text-balance text-4xl leading-[1.08] text-foreground sm:text-5xl lg:text-[3.4rem]">{post.title}</h1>
+            {post.excerpt && (
+              <p className="mx-auto mt-6 max-w-2xl text-pretty text-lg leading-relaxed text-muted-foreground sm:text-[1.2rem]">{post.excerpt}</p>
+            )}
+
+            {/* Author */}
+            <div className="mt-8 flex items-center justify-center gap-3 text-left text-sm">
+              <span className="flex size-11 items-center justify-center rounded-full bg-gradient-to-br from-plum-500 to-plum-800 text-[13px] font-semibold text-white ring-4 ring-surface">
                 {initials(post.author)}
               </span>
               <div>
-                <p className="font-medium text-foreground">{post.author}</p>
+                <p className="font-semibold text-foreground">{post.author}</p>
                 <p className="text-muted-foreground">
-                  <time dateTime={post.date}>{formatPostDate(post.date, "long")}</time> · {post.readingTime}
+                  Published <time dateTime={post.date}>{formatPostDate(post.date, "long")}</time>
+                  {updated && (
+                    <>
+                      {" "}
+                      · Updated <time dateTime={post.updatedAt}>{formatPostDate(post.updatedAt, "long")}</time>
+                    </>
+                  )}
                 </p>
               </div>
             </div>
-            <ShareButtons url={url} title={post.title} />
+
+            {/* Stats */}
+            <dl className="mx-auto mt-8 grid max-w-xl grid-cols-3 divide-x divide-border overflow-hidden rounded-2xl border border-border bg-surface/80 shadow-[var(--shadow-card)] backdrop-blur">
+              {stats.map((s) => (
+                <div key={s.label} className="flex flex-col items-center gap-1 px-3 py-4 sm:flex-row sm:justify-center sm:gap-3 sm:px-5">
+                  <span className="flex size-9 items-center justify-center rounded-full bg-plum-50 text-plum-700 dark:bg-plum-600/15 dark:text-plum-200">
+                    <s.icon className="size-[18px]" />
+                  </span>
+                  <div className="flex flex-col-reverse text-center sm:text-left">
+                    <dt className="mt-1 text-[12px] text-muted-foreground">{s.label}</dt>
+                    <dd className="text-xl font-semibold leading-none text-foreground tabular-nums">{s.value}</dd>
+                  </div>
+                </div>
+              ))}
+            </dl>
+
+            {/* Share */}
+            <div className="mt-7 flex flex-col items-center gap-3">
+              <span className="text-[12px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Share this article</span>
+              <ShareButtons url={url} title={post.title} compact />
+            </div>
           </div>
         </Container>
       </header>
 
-      <Container className="pt-10">
-        <PostCover image={post.coverImage} category={post.category} large alt={post.title} className="h-56 rounded-2xl sm:h-80" />
+      {/* Cover, overlapping the header */}
+      <Container className="relative -mt-24 sm:-mt-32">
+        <div className="overflow-hidden rounded-3xl border border-border/60 shadow-[0_30px_60px_-30px_rgba(20,10,34,0.45)]">
+          <PostCover image={post.coverImage} category={post.category} large alt={post.title} className="h-56 sm:h-[22rem]" />
+        </div>
       </Container>
 
       {/* Body + sidebar */}
@@ -166,7 +261,9 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           )}
 
           {post.body ? (
-            <ArticleBody text={post.body} />
+            <div id="article-body">
+              <ArticleBody text={post.body} />
+            </div>
           ) : (
             <p className="text-muted-foreground">This article is being written. Check back soon.</p>
           )}
@@ -249,84 +346,135 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
 
         {/* Sidebar */}
         <aside className="lg:col-span-4">
-          <div className="space-y-10 lg:sticky lg:top-24">
+          <StickySidebar className="space-y-6 lg:sticky">
             {headings.length > 0 && (
               <div className="hidden lg:block">
-                <SidebarBlock title="In this article">
-                  <ArticleToc headings={headings} />
-                </SidebarBlock>
+                <SidebarCard title="In this article" icon={ListOrdered}>
+                  <ArticleToc headings={headings} progress />
+                </SidebarCard>
               </div>
             )}
 
             {latest.length > 0 && (
-              <SidebarBlock title="Latest news">
-                <ul className="space-y-4">
+              <SidebarCard
+                title="Latest news"
+                icon={Newspaper}
+                action={
+                  <Link href="/resources" className="text-[13px] font-medium text-plum-700 hover:underline dark:text-plum-300">
+                    View all
+                  </Link>
+                }
+              >
+                <ul className="-my-1 divide-y divide-border">
                   {latest.map((a) => (
                     <li key={a.slug}>
-                      <Link href={`/resources/${a.slug}`} className="group flex gap-3.5">
-                        <PostThumb image={a.coverImage} category={a.category} />
+                      <Link href={`/resources/${a.slug}`} className="group flex items-center gap-3.5 py-3">
+                        <PostThumb image={a.coverImage} category={a.category} className="size-[60px] rounded-xl" />
                         <div className="min-w-0">
-                          <p className="line-clamp-2 text-[15px] font-medium leading-snug text-foreground transition-colors group-hover:text-plum-700 dark:group-hover:text-plum-300">
+                          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-plum-700 dark:text-plum-300">{a.category}</p>
+                          <p className="mt-1 line-clamp-2 text-[14.5px] font-medium leading-snug text-foreground transition-colors group-hover:text-plum-700 dark:group-hover:text-plum-300">
                             {a.title}
                           </p>
-                          <p className="mt-1 text-[13px] text-muted-foreground">{formatPostDate(a.date)}</p>
+                          <p className="mt-1 text-[12px] text-muted-foreground">
+                            {formatPostDate(a.date)} · {a.readingTime}
+                          </p>
                         </div>
                       </Link>
                     </li>
                   ))}
                 </ul>
-              </SidebarBlock>
+              </SidebarCard>
             )}
 
-            {recentComments.length > 0 && (
-              <SidebarBlock title="Recent comments">
+            <SidebarCard title="Recent comments" icon={MessagesSquare}>
+              {recentComments.length > 0 ? (
                 <ul className="space-y-4">
                   {recentComments.map((c) => (
-                    <li key={c.id} className="text-[14px] leading-snug">
-                      <p className="line-clamp-2 text-muted-foreground">&ldquo;{c.body}&rdquo;</p>
-                      <p className="mt-1.5">
-                        <span className="font-medium text-foreground">{c.name}</span>
-                        <span className="text-muted-foreground"> on </span>
-                        <Link href={`/resources/${c.postSlug}#comments`} className="text-plum-700 hover:underline dark:text-plum-300">
-                          {c.postTitle}
-                        </Link>
-                      </p>
+                    <li key={c.id} className="flex gap-3">
+                      <span
+                        className={`flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br ${avatarTone(c.name)} text-[12px] font-semibold text-white`}
+                      >
+                        {initials(c.name)}
+                      </span>
+                      <div className="min-w-0 text-[13.5px] leading-snug">
+                        <p>
+                          <span className="font-semibold text-foreground">{c.name}</span>
+                          <span className="text-muted-foreground"> on </span>
+                          <Link href={`/resources/${c.postSlug}#comments`} className="font-medium text-plum-700 hover:underline dark:text-plum-300">
+                            {c.postTitle}
+                          </Link>
+                        </p>
+                        <p className="mt-1.5 line-clamp-2 rounded-lg rounded-tl-none bg-surface-muted px-3 py-2 text-muted-foreground">{c.body}</p>
+                      </div>
                     </li>
                   ))}
                 </ul>
-              </SidebarBlock>
-            )}
+              ) : (
+                <div className="rounded-xl border border-dashed border-border px-4 py-5 text-center">
+                  <p className="text-sm text-muted-foreground">No comments yet.</p>
+                  {post.id && (
+                    <a href="#comments" className="mt-1 inline-block text-sm font-medium text-plum-700 hover:underline dark:text-plum-300">
+                      Be the first to comment
+                    </a>
+                  )}
+                </div>
+              )}
+            </SidebarCard>
 
             {topics.length > 0 && (
-              <SidebarBlock title="Topics">
+              <SidebarCard title="Topics" icon={Hash}>
                 <ul className="flex flex-wrap gap-2">
-                  {topics.map((t) => (
-                    <li key={t.slug}>
-                      <Link
-                        href={`/resources?category=${t.slug}`}
-                        className={
-                          t.name === post.category
-                            ? "inline-flex items-center gap-1.5 rounded-full border border-foreground bg-foreground px-3 py-1.5 text-[13px] text-background"
-                            : "inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground"
-                        }
-                      >
-                        {t.name}
-                        <span className="opacity-60">{t.count}</span>
-                      </Link>
-                    </li>
-                  ))}
+                  {topics.map((t) => {
+                    const current = t.name === post.category;
+                    return (
+                      <li key={t.slug}>
+                        <Link
+                          href={`/resources?category=${t.slug}`}
+                          className={
+                            current
+                              ? "inline-flex items-center gap-2 rounded-full bg-plum-600 py-1.5 pl-3.5 pr-1.5 text-[13px] font-medium text-white"
+                              : "inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1.5 pl-3.5 pr-1.5 text-[13px] text-foreground/80 transition-colors hover:border-plum-600/50 hover:text-plum-700 dark:hover:text-plum-300"
+                          }
+                        >
+                          {t.name}
+                          <span
+                            className={
+                              current
+                                ? "rounded-full bg-white/20 px-1.5 text-[11px] font-semibold tabular-nums"
+                                : "rounded-full bg-surface-muted px-1.5 text-[11px] font-semibold tabular-nums text-muted-foreground"
+                            }
+                          >
+                            {t.count}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
-              </SidebarBlock>
+              </SidebarCard>
             )}
 
-            <div className="rounded-2xl bg-[#140a22] p-6 text-white">
-              <p className="text-[12px] font-medium uppercase tracking-[0.14em] text-plum-300">Newsletter</p>
-              <p className="mt-2 font-display text-lg leading-snug">Get new guides by email.</p>
-              <div className="mt-4">
-                <NewsletterForm />
+            {/* Newsletter */}
+            <section className="relative isolate overflow-hidden rounded-2xl bg-gradient-to-br from-[#1d0b36] via-[#140a22] to-[#0b0614] p-6 text-white shadow-[0_24px_48px_-28px_rgba(43,0,87,0.8)] ring-1 ring-white/10">
+              <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+                <div className="absolute -right-16 -top-16 size-48 rounded-full bg-plum-600/40 blur-3xl" />
+                <div className="absolute -bottom-20 -left-10 size-44 rounded-full bg-fuchsia-500/20 blur-3xl" />
+                <div
+                  className="absolute inset-0 text-white/[0.06] [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"
+                  style={{ backgroundImage: "radial-gradient(circle, currentColor 1px, transparent 1.3px)", backgroundSize: "16px 16px" }}
+                />
               </div>
-            </div>
-          </div>
+              <span className="flex size-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.08] text-plum-200 backdrop-blur">
+                <Mail className="size-5" />
+              </span>
+              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-plum-300">Newsletter</p>
+              <p className="mt-1.5 font-display text-xl leading-snug">Get new guides by email.</p>
+              <p className="mt-2 text-[13.5px] leading-relaxed text-white/60">Practical guides on business systems, accounting, web and ICT in Somalia.</p>
+              <div className="mt-5">
+                <NewsletterForm stacked />
+              </div>
+            </section>
+          </StickySidebar>
         </aside>
       </Container>
 

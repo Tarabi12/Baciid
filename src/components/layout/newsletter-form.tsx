@@ -4,7 +4,8 @@ import { useActionState } from "react";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { subscribeAction, type SubscribeState } from "@/lib/newsletter/actions";
 
-export function NewsletterForm() {
+/** stacked: input above a full-width button (narrow cards like the blog sidebar). */
+export function NewsletterForm({ stacked = false }: { stacked?: boolean } = {}) {
   const [state, action, pending] = useActionState<SubscribeState, FormData>(subscribeAction, undefined);
 
   if (state?.ok) {
@@ -23,7 +24,7 @@ export function NewsletterForm() {
       </label>
       {/* Honeypot, hidden from people */}
       <input type="text" name="company_site" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
-      <div className="flex flex-col gap-2 sm:flex-row sm:gap-0 sm:rounded-lg sm:border sm:border-white/15 sm:bg-white/[0.04] sm:p-1 sm:focus-within:border-plum-400/70">
+      <div className={stacked ? "flex flex-col gap-2.5" : "flex flex-col gap-2 sm:flex-row sm:gap-0 sm:rounded-lg sm:border sm:border-white/15 sm:bg-white/[0.04] sm:p-1 sm:focus-within:border-plum-400/70"}>
         <input
           id="newsletter-email"
           name="email"
@@ -31,12 +32,12 @@ export function NewsletterForm() {
           required
           autoComplete="email"
           placeholder="you@company.com"
-          className="h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-plum-400/70 sm:h-10 sm:rounded-md sm:border-0 sm:bg-transparent sm:px-3"
+          className={stacked ? "h-11 w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 text-[15px] text-white outline-none backdrop-blur placeholder:text-white/40 focus:border-plum-300/80 focus:bg-white/[0.09]" : "h-11 min-w-0 flex-1 rounded-lg border border-white/15 bg-white/[0.04] px-4 text-[15px] text-white outline-none placeholder:text-white/35 focus:border-plum-400/70 sm:h-10 sm:rounded-md sm:border-0 sm:bg-transparent sm:px-3"}
         />
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-plum-100 disabled:opacity-70 sm:h-10 sm:rounded-md"
+          className={stacked ? "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-white px-5 text-sm font-semibold text-black shadow-[0_8px_24px_-10px_rgba(0,0,0,0.6)] transition-colors hover:bg-plum-100 disabled:opacity-70" : "inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-plum-100 disabled:opacity-70 sm:h-10 sm:rounded-md"}
         >
           {pending ? <Loader2 className="size-4 animate-spin" /> : null}
           Subscribe

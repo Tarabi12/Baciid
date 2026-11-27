@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { db } from "@/lib/db";
 import { canAccessAdmin } from "@/lib/auth/roles";
 import { slugify } from "@/lib/blog-text";
+import { isAllowedImageSrc } from "@/lib/media";
 
 /** Admin → Blog: create, edit, publish and delete posts; moderate comments. */
 
@@ -53,7 +54,7 @@ export async function savePostAction(_prev: BlogFormState, formData: FormData): 
   if (!slug) return { error: "The title or slug must contain letters or numbers." };
   if (excerpt.length > 300) return { error: "Keep the summary under 300 characters." };
   if (status === "PUBLISHED" && body.length < 50) return { error: "Write the article before publishing it (at least a few sentences)." };
-  if (coverImage && !/^https:\/\/\S+$/i.test(coverImage)) return { error: "The cover image must be a full https:// link to an image." };
+  if (coverImage && !isAllowedImageSrc(coverImage)) return { error: "Upload a cover image, or use a full https:// link to an image." };
 
   let publishedAt: Date | null = publishedInput ? new Date(publishedInput) : null;
   if (publishedAt && Number.isNaN(publishedAt.getTime())) return { error: "The publish date isn't valid." };

@@ -26,7 +26,7 @@ export type PostSummary = {
 
 export type PostComment = { id: string; name: string; body: string; createdAt: string };
 
-export type FullPost = PostSummary & { body: string; updatedAt: string; approvedComments: PostComment[] };
+export type FullPost = PostSummary & { body: string; updatedAt: string; views: number; approvedComments: PostComment[] };
 
 const AUTHOR = "Baciid Enterprise";
 
@@ -103,7 +103,9 @@ export async function getPublishedPost(slug: string): Promise<FullPost | null> {
       },
     });
     if (!p) return null;
+    const views = await db.pageView.count({ where: { path: `/resources/${p.slug}` } }).catch(() => 0);
     return {
+      views,
       id: p.id,
       slug: p.slug,
       title: p.title,
@@ -125,7 +127,7 @@ export async function getPublishedPost(slug: string): Promise<FullPost | null> {
     const a = builtinArticles.find((x) => x.slug === slug && x.body);
     if (!a) return null;
     const s = fallbackSummaries().find((x) => x.slug === slug)!;
-    return { ...s, body: a.body!, updatedAt: s.date, approvedComments: [] };
+    return { ...s, body: a.body!, updatedAt: s.date, views: 0, approvedComments: [] };
   }
 }
 

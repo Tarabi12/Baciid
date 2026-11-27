@@ -38,7 +38,8 @@ export function extractHeadings(body: string): Heading[] {
 const WPM = 220;
 
 export function wordCount(text: string) {
-  return text.trim() ? text.trim().split(/\s+/).length : 0;
+  const t = text.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").trim();
+  return t ? t.split(/\s+/).length : 0;
 }
 
 export function readingTime(text: string) {
