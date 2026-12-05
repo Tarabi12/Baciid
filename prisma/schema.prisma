@@ -412,11 +412,14 @@ model ContactInquiry {
   email     String
   phone     String?
   service   String?
+  /// Which website form sent it: "contact" (/contact) or "demo" (/request-demo).
+  source    String        @default("contact")
   message   String
   status    InquiryStatus @default(NEW)
   createdAt DateTime      @default(now())
 
   @@index([status])
+  @@index([source, createdAt])
 }
 
 model BlogPost {

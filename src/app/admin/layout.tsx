@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { canAccessAdmin, isSuperAdmin } from "@/lib/auth/roles";
 import { DashboardShell, type NavSection } from "@/components/dashboard/dashboard-shell";
+import { db } from "@/lib/db";
 
 // Back office: keep it out of search results.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -14,6 +15,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   }
 
   const superAdmin = isSuperAdmin(session.user.role);
+  // New website form submissions, shown as a badge on Inquiries.
+  const newInquiries = await db.contactInquiry.count({ where: { status: "NEW" } }).catch(() => 0);
 
   const sections: NavSection[] = [
     {
@@ -23,6 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       title: "Customers",
       items: [
         { label: "Customers", href: "/admin/customers", icon: "users" },
+        { label: "Inquiries", href: "/admin/inquiries", icon: "inbox", badge: newInquiries || undefined },
         { label: "Support", href: "/admin/support", icon: "support" },
       ],
     },

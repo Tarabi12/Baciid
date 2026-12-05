@@ -1,7 +1,6 @@
 "use server";
 
 import { db } from "@/lib/db";
-import { site } from "@/lib/site";
 import { sendMail, newsletterWelcomeEmail } from "@/lib/email";
 
 export type SubscribeState = { ok?: boolean; message?: string; error?: string } | undefined;
@@ -26,7 +25,7 @@ export async function subscribeAction(_prev: SubscribeState, formData: FormData)
       })
     : await db.newsletterSubscriber.create({ data: { email, source: "footer" }, select: { token: true } });
 
-  await sendMail(newsletterWelcomeEmail({ to: email, unsubscribeUrl: `${site.url}/newsletter/unsubscribe?token=${sub.token}` }));
+  await sendMail(newsletterWelcomeEmail({ to: email, token: sub.token }));
 
   return { ok: true, message: "Thanks — you're subscribed. Check your inbox for a welcome email." };
 }

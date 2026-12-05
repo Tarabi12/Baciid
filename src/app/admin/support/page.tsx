@@ -1,19 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail, Phone } from "lucide-react";
 import { db } from "@/lib/db";
 import { PageHeading } from "@/components/dashboard/page-heading";
-import { InquiryStatusControl } from "@/components/admin/inquiry-status";
 
 export const metadata: Metadata = { title: "Support" };
-
-async function getInquiries() {
-  try {
-    return await db.contactInquiry.findMany({ orderBy: { createdAt: "desc" }, take: 50 });
-  } catch {
-    return [];
-  }
-}
 
 async function getTickets() {
   try {
@@ -35,54 +25,20 @@ async function getTickets() {
   }
 }
 
-function timeAgo(d: Date) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(d);
-}
-
 export default async function SupportPage() {
-  const [inquiries, tickets] = await Promise.all([getInquiries(), getTickets()]);
+  const tickets = await getTickets();
 
   return (
     <div className="mx-auto max-w-4xl">
-      <PageHeading title="Support" description="Customer tickets and contact inquiries." />
+      <PageHeading title="Support" description="Tickets opened by clients from the client area." />
 
-      <section className="mb-10">
-        <h2 className="mb-4 font-display text-lg font-semibold text-foreground">
-          Contact inquiries {inquiries.length > 0 && <span className="text-muted-foreground">({inquiries.length})</span>}
-        </h2>
-        {inquiries.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-border bg-surface-muted p-8 text-center text-sm text-muted-foreground">
-            No inquiries yet. Messages from the website contact form appear here.
-          </div>
-        ) : (
-          <div className="space-y-4">
-            {inquiries.map((q) => (
-              <article key={q.id} className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-soft)]">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <p className="font-semibold text-foreground">
-                      {q.name}
-                      {q.company && <span className="font-normal text-muted-foreground"> · {q.company}</span>}
-                    </p>
-                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1"><Mail className="size-3.5" /> {q.email}</span>
-                      {q.phone && <span className="inline-flex items-center gap-1"><Phone className="size-3.5" /> {q.phone}</span>}
-                      <span>{timeAgo(q.createdAt)}</span>
-                    </div>
-                  </div>
-                  <InquiryStatusControl id={q.id} status={q.status} />
-                </div>
-                {q.service && (
-                  <p className="mt-3 inline-flex rounded-full bg-plum-600/10 px-2.5 py-1 text-xs font-semibold text-plum-700">
-                    {q.service}
-                  </p>
-                )}
-                <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{q.message}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      <p className="mb-8 rounded-lg border border-border bg-surface px-4 py-3 text-sm text-muted-foreground">
+        Messages from the website contact form and demo requests are in{" "}
+        <Link href="/admin/inquiries" className="font-medium text-plum-700 hover:underline">
+          Inquiries
+        </Link>
+        .
+      </p>
 
       <section>
         <h2 className="mb-4 font-display text-lg font-semibold text-foreground">
@@ -90,7 +46,7 @@ export default async function SupportPage() {
         </h2>
         {tickets.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-surface-muted p-8 text-center text-sm text-muted-foreground">
-            No tickets yet. Customer tickets from the portal will appear here (Phase 3).
+            No tickets yet. Tickets clients open from the client area appear here.
           </div>
         ) : (
           <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)]">

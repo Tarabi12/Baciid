@@ -56,7 +56,7 @@ export async function sendMail(msg: EmailMessage): Promise<SendResult> {
           "Content-Type": "application/json",
         },
         // Replies go to the real inbox (the sender address is send-only).
-        body: JSON.stringify({ from: FROM, reply_to: site.email, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text }),
+        body: JSON.stringify({ from: FROM, reply_to: msg.replyTo || site.email, to: msg.to, subject: msg.subject, html: msg.html, text: msg.text, ...(msg.headers ? { headers: msg.headers } : {}) }),
       });
       const body = await res.text().catch(() => "");
       if (!res.ok) {

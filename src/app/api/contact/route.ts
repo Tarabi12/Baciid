@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendMail, contactReceivedEmail } from "@/lib/email";
+import { notifyTeamOfInquiry } from "@/lib/inquiries";
 
 export const runtime = "nodejs";
 
@@ -19,9 +20,9 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * POST /api/contact
- * Validates and accepts a contact inquiry. Persisting to PostgreSQL
- * (ContactInquiry) and sending notifications are wired here later; today it
- * validates and acknowledges so the frontend flow is complete.
+ * The contact form at /contact. Stores a ContactInquiry (source "contact"),
+ * emails the team, and sends the visitor an acknowledgement. Listed in
+ * Admin → Inquiries → Contact form.
  */
 export async function POST(request: Request) {
   let body: ContactPayload;
@@ -46,17 +47,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Validation failed.", fields: errors }, { status: 422 });
   }
 
+  const inquiry = {
+    source: "contact" as const,
+    name: body.name!.trim(),
+    company: body.company?.trim() || null,
+    email: body.email!.trim().toLowerCase(),
+    phone: body.phone?.trim() || null,
+    service: body.service?.trim() || null,
+    message: body.message!.trim(),
+  };
+
   try {
-    await db.contactInquiry.create({
-      data: {
-        name: body.name!.trim(),
-        company: body.company?.trim() || null,
-        email: body.email!.trim().toLowerCase(),
-        phone: body.phone?.trim() || null,
-        service: body.service?.trim() || null,
-        message: body.message!.trim(),
-      },
-    });
+    await db.contactInquiry.create({ data: inquiry });
   } catch {
     return NextResponse.json(
       { error: "Something went wrong on our side. Please try again shortly." },
@@ -64,8 +66,11 @@ export async function POST(request: Request) {
     );
   }
 
-  // Best-effort acknowledgement email (no-op unless a provider is configured).
-  await sendMail(contactReceivedEmail({ to: body.email!.trim().toLowerCase(), name: body.name!.trim() }));
+  // Best-effort emails: tell the team, and acknowledge the sender.
+  await Promise.all([
+    notifyTeamOfInquiry(inquiry),
+    sendMail(contactReceivedEmail({ to: inquiry.email, name: inquiry.name })),
+  ]);
 
   return NextResponse.json({
     ok: true,

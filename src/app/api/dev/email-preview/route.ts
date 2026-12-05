@@ -9,7 +9,8 @@ const samples = {
   paid: () => t.paymentConfirmedEmail({ to: "amina@example.com", orderNumber: "ORD-MG8K2X41" }),
   ticket: () => t.ticketReplyEmail({ to: "amina@example.com", ticketNumber: "TKT-MG8L1Q22", subject: "Email not receiving" }),
   contact: () => t.contactReceivedEmail({ to: "amina@example.com", name: "Amina" }),
-  newsletter: () => t.newsletterWelcomeEmail({ to: "amina@example.com", unsubscribeUrl: "https://baciid.com/newsletter/unsubscribe?token=sample" }),
+  inquiry: () => t.inquiryNotifyEmail({ to: "info@baciid.com", source: "demo", name: "Amina Hassan", email: "amina@example.com", phone: "0615000000", company: "Hassan Traders", service: "Demo: Timesheet Accountant", message: "Demo request for: Timesheet Accountant\nIndustry: Retail\nTeam size: 6-20\nNotes: We have three shops in Mogadishu.", reviewUrl: "https://manage.baciid.com/inquiries?form=demo" }),
+  newsletter: () => t.newsletterWelcomeEmail({ to: "amina@example.com", token: "sample" }),
 };
 
 export function GET(req: Request) {

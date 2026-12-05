@@ -2,6 +2,7 @@
 
 import { db } from "@/lib/db";
 import { sendMail, contactReceivedEmail } from "@/lib/email";
+import { notifyTeamOfInquiry } from "@/lib/inquiries";
 
 export type DemoState = { error?: string; success?: boolean } | undefined;
 
@@ -43,21 +44,23 @@ export async function requestDemoAction(_prev: DemoState, formData: FormData): P
     .filter(Boolean)
     .join("\n");
 
+  const inquiry = {
+    source: "demo" as const,
+    name,
+    company: company || null,
+    email,
+    phone: phone || null,
+    service: `Demo: ${product}`,
+    message,
+  };
+
   try {
-    await db.contactInquiry.create({
-      data: {
-        name,
-        company: company || null,
-        email,
-        phone: phone || null,
-        service: "Demo request",
-        message,
-      },
-    });
+    await db.contactInquiry.create({ data: inquiry });
   } catch {
     return { error: "Something went wrong. Please try again shortly." };
   }
 
-  await sendMail(contactReceivedEmail({ to: email, name }));
+  // Tell the team (Admin → Inquiries → Demo requests), and acknowledge the visitor.
+  await Promise.all([notifyTeamOfInquiry(inquiry), sendMail(contactReceivedEmail({ to: email, name }))]);
   return { success: true };
 }

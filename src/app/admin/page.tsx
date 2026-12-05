@@ -89,8 +89,8 @@ export default async function AdminDashboard() {
             </span>
             <span className="font-display text-lg font-bold text-foreground">{stats.newInquiries}</span>
           </div>
-          <Link href="/admin/support" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-plum-700 hover:underline">
-            Go to support <ArrowRight className="size-4" />
+          <Link href="/admin/inquiries" className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-plum-700 hover:underline">
+            Open inquiries <ArrowRight className="size-4" />
           </Link>
         </section>
       </div>

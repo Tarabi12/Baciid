@@ -205,5 +205,6 @@ export async function setInquiryStatus(id: string, status: string): Promise<void
     where: { id },
     data: { status: status as (typeof INQUIRY_STATUSES)[number] },
   });
-  revalidatePath("/admin/support");
+  revalidatePath("/admin/inquiries");
+  revalidatePath("/admin");
 }

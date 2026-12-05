@@ -70,7 +70,6 @@ export async function submitCommentAction(_prev: CommentState, formData: FormDat
     subject: `New comment on "${post.title}"`,
     html: renderEmail({
       preheader: `${name} commented on ${post.title}`,
-      eyebrow: "Blog",
       title: "New comment waiting for review",
       body: p(`<strong>${esc(name)}</strong> (${esc(email)}) commented on <strong>${esc(post.title)}</strong>:`) + p(esc(body).replace(/\n/g, "<br>")),
       cta: { label: "Review comments", href: reviewUrl },
