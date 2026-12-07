@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Secure one-time setup of a FRESH Ubuntu 24.04 VPS for baciid.com.
+# Secure one-time setup of a FRESH Ubuntu 24.04 VPS for baciid.com
+# (any provider: Hostinger KVM, Namecheap, Contabo...).
 #
-#   scp deploy/server-setup.sh root@66.29.134.130:/root/
-#   ssh root@66.29.134.130
+#   scp deploy/server-setup.sh root@NEW_SERVER_IP:/root/
+#   ssh root@NEW_SERVER_IP
 #   bash /root/server-setup.sh
 #
 # Safe to re-run: finished steps are skipped. It stops twice and asks you to act:
 #   1) add the server's read-only key to GitHub (so it can pull the private repo)
 #   2) fill in /var/www/baciid/.env, then run the script again
+#
+# Before the HTTPS step, point the Cloudflare DNS records (baciid.com, www,
+# account, manage) at this server's IP, set to "DNS only" (grey cloud).
 #
 # Security model (after the October 2026 compromise):
 #   - The app runs as the unprivileged user "baciid", never as root.
@@ -120,23 +124,32 @@ NEXT_PUBLIC_PORTAL_URL="https://account.baciid.com"
 NEXT_PUBLIC_ADMIN_URL="https://manage.baciid.com"
 NEXTAUTH_URL="https://baciid.com"
 NEXT_PUBLIC_CURRENCY="USD"
-NEXT_PUBLIC_TIMESHEET_APP_URL=""
+NEXT_PUBLIC_TIMESHEET_APP_URL="https://app.timesheetaccountant.com"
 
-# Supabase: use the NEW database password
+# Supabase: Project Settings > Database > Connection string (with the database password)
+#   DATABASE_URL = pooled, port 6543, ending in ?pgbouncer=true
+#   DIRECT_URL   = direct, port 5432
 DATABASE_URL=""
 DIRECT_URL=""
 
 # Generated fresh on this server (signs everyone out once; that's intended)
 AUTH_SECRET="$(openssl rand -base64 32)"
 
-# 20i: the NEW API key
-RESELLER_PROVIDER="20i"
+# Domains/hosting reseller: "mock" until the 20i API key works, then "20i"
+RESELLER_PROVIDER="mock"
 TWENTYI_API_KEY=""
 
-# Email: the NEW Resend key
+# Email: a Resend API key (resend.com > API Keys)
 EMAIL_PROVIDER="resend"
 RESEND_API_KEY=""
 CONTACT_NOTIFY_EMAIL="info@baciid.com"
+
+# Blog images on Cloudflare R2 (R2 > Manage API tokens > Object Read & Write, bucket baciid-media)
+R2_ACCOUNT_ID=""
+R2_ACCESS_KEY_ID=""
+R2_SECRET_ACCESS_KEY=""
+R2_BUCKET="baciid-media"
+R2_PUBLIC_URL="https://media.baciid.com"
 
 # Payment numbers shown at checkout
 PAYMENT_EVC_NUMBER=""
@@ -152,7 +165,7 @@ EOF
   echo "Then run this script again:  bash /root/server-setup.sh"
   exit 0
 fi
-if grep -qE '^(DATABASE_URL|DIRECT_URL|TWENTYI_API_KEY|RESEND_API_KEY)=""' "$ENV"; then
+if grep -qE '^(DATABASE_URL|DIRECT_URL|RESEND_API_KEY)=""' "$ENV"; then
   echo "Some required values in $ENV are still empty. Fill them in (nano $ENV) and re-run."
   exit 1
 fi
@@ -185,10 +198,21 @@ ln -sf /etc/nginx/sites-available/baciid /etc/nginx/sites-enabled/baciid
 rm -f /etc/nginx/sites-enabled/default
 nginx -t && systemctl reload nginx
 
+say "Real visitor IPs behind Cloudflare"
+bash "$APP_DIR/deploy/cloudflare-realip.sh" || echo "    (skipped: Cloudflare IP list not reachable; re-run deploy/cloudflare-realip.sh later)"
+
 say "HTTPS certificates"
+SERVER_IP=$(curl -4 -s --max-time 10 https://api.ipify.org || true)
 if [ ! -d /etc/letsencrypt/live/baciid.com ]; then
   args=(); for d in "${DOMAINS[@]}"; do args+=(-d "$d"); done
-  certbot --nginx "${args[@]}" --non-interactive --agree-tos -m info@baciid.com --redirect
+  if ! certbot --nginx "${args[@]}" --non-interactive --agree-tos -m info@baciid.com --redirect; then
+    echo
+    echo "Certificates could not be issued yet. In Cloudflare > DNS, make these A records"
+    echo "point to ${SERVER_IP:-the IP of this server} with the cloud GREY (DNS only):"
+    printf '    %s\n' "${DOMAINS[@]}"
+    echo "Wait a minute, then run this script again."
+    exit 1
+  fi
 fi
 
 say "GitHub Actions deploy key (can only run deploy.sh, as $APP_USER)"
@@ -230,5 +254,5 @@ done
 echo "App on :3000 answered $code"
 echo
 echo "Done. Before closing this window, open a NEW PowerShell and check you can still log in:"
-echo "    ssh root@66.29.134.130"
+echo "    ssh root@${SERVER_IP:-NEW_SERVER_IP}"
 echo "(it should not ask for a password). If it fails, use VNC with the root password to fix it."
