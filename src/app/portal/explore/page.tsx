@@ -49,8 +49,8 @@ export default function ExplorePage() {
               <p className="mt-0.5 text-[13px] text-muted-foreground">Accounting, inventory and sales software for retail, restaurants and services.</p>
             </div>
             <div className="flex shrink-0 gap-2">
-              <a href={site.timesheetAppUrl} target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
-                Open app
+              <a href={`${site.url}/timesheet-accountant`} target="_blank" rel="noreferrer" className={btn("secondary", "sm")}>
+                Learn more
               </a>
               <Link href="/request-demo" className={btn("primary", "sm")}>
                 Request demo

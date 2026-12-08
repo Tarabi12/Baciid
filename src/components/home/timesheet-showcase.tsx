@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { site } from "@/lib/site";
 import { Container } from "@/components/ui/container";
 import { Button } from "@/components/ui/button";
 import { Reveal } from "@/components/ui/reveal";
@@ -54,7 +53,7 @@ export function TimesheetShowcase() {
                 ))}
               </ul>
               <div className="relative mt-7 flex flex-wrap gap-3">
-                <Button href={site.timesheetAppUrl} withArrow>
+                <Button href="/timesheet-accountant" withArrow>
                   Explore TimeSheet Accountant
                 </Button>
                 <Button href="/request-demo" variant="outline">

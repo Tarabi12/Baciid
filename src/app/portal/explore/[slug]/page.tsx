@@ -35,8 +35,8 @@ export default async function ExploreServicePage({ params }: { params: Promise<{
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Baciid&apos;s business software for day-to-day accounting, stock and sales.</p>
           </div>
           <div className="flex gap-2">
-            <a href={site.timesheetAppUrl} target="_blank" rel="noreferrer" className={btn("secondary")}>
-              Open app
+            <a href={`${site.url}/timesheet-accountant`} target="_blank" rel="noreferrer" className={btn("secondary")}>
+              Learn more
             </a>
             <Link href="/request-demo" className={btn("primary")}>
               Request demo

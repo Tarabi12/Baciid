@@ -27,11 +27,11 @@ export default function TimesheetPage() {
         description="Turn everyday business activity into organized information. Our business and financial management product family connects daily operations with an organized accounting core."
       >
         <div className="flex flex-col gap-3 sm:flex-row">
-          <Button href={site.timesheetAppUrl} variant="secondary" size="lg" withArrow>
-            Explore TimeSheet Accountant
-          </Button>
-          <Button href="/contact#start" size="lg" variant="outline">
+          <Button href="/request-demo" variant="secondary" size="lg" withArrow>
             Request a demo
+          </Button>
+          <Button href="/contact" size="lg" variant="outline">
+            Talk to us
           </Button>
         </div>
       </PageHeader>
@@ -44,8 +44,8 @@ export default function TimesheetPage() {
             <p className="text-sm leading-relaxed text-muted-foreground">
               <span className="font-semibold text-foreground">A separate application.</span>{" "}
               TimeSheet Accountant runs as its own business system with a dedicated login,
-              independent from this corporate website. The button above opens the product
-              experience. Specific modules are configured according to the agreed solution scope.
+              independent from this corporate website. Request a demo and we will show it to you
+              and set up the modules your business needs.
             </p>
           </div>
         </Reveal>
@@ -123,7 +123,7 @@ export default function TimesheetPage() {
         eyebrow="TimeSheet Accountant"
         title="See how organized information changes decisions."
         description="Talk to us about the right TimeSheet Accountant solution for your business, retail, restaurants, real estate, or a customized system."
-        primary={{ label: "Explore the product", href: site.timesheetAppUrl }}
+        primary={{ label: "Request a demo", href: "/request-demo" }}
         secondary={{ label: "Talk to Us", href: "/contact" }}
       />
     </>

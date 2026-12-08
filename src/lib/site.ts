@@ -16,9 +16,6 @@ export const site = {
     "Baciid Enterprise is a Somali ICT and business technology company helping businesses become more organized, digital, financially informed, and operationally efficient.",
   positioning:
     "We help businesses work smarter, manage better, and build for growth.",
-  timesheetAppUrl:
-    process.env.NEXT_PUBLIC_TIMESHEET_APP_URL ||
-    "https://app.timesheetaccountant.com",
 } as const;
 
 export type NavChild = {

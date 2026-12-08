@@ -124,7 +124,6 @@ NEXT_PUBLIC_PORTAL_URL="https://account.baciid.com"
 NEXT_PUBLIC_ADMIN_URL="https://manage.baciid.com"
 NEXTAUTH_URL="https://baciid.com"
 NEXT_PUBLIC_CURRENCY="USD"
-NEXT_PUBLIC_TIMESHEET_APP_URL="https://app.timesheetaccountant.com"
 
 # Supabase: Project Settings > Database > Connection string (with the database password)
 #   DATABASE_URL = pooled, port 6543, ending in ?pgbouncer=true
