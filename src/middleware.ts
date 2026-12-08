@@ -40,8 +40,11 @@ function route(req: NextAuthRequest, original: URL) {
     const inAdmin = pathname === "/admin" || pathname.startsWith("/admin/");
     const inPortal = pathname === "/portal" || pathname.startsWith("/portal/");
     if ((inAdmin && !(signedIn && canAccessAdmin(role))) || (inPortal && !signedIn)) {
-      const login = new URL("/login", original.origin);
-      login.searchParams.set("callbackUrl", original.href);
+      // Behind a proxy (Hostinger's LiteSpeed) the request origin is the internal
+      // address (0.0.0.0:3000), so build links from the public site URL and pass
+      // the return path, not a full URL.
+      const login = new URL("/login", MAIN_URL?.origin ?? original.origin);
+      login.searchParams.set("callbackUrl", pathname + search);
       return NextResponse.redirect(login);
     }
     return NextResponse.next();
