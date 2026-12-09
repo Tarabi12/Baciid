@@ -5,10 +5,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ChevronDown, ShoppingCart, CircleUserRound } from "lucide-react";
 import { primaryNav, type NavItem } from "@/lib/site";
+import { PORTAL_URL } from "@/lib/hosts";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
 import { ThemeToggle } from "./theme-toggle";
+
+// Straight to the client area sign-in (account.baciid.com in production). A
+// relative /login redirects there, and prefetching that cross-site redirect fails.
+const LOGIN_HREF = PORTAL_URL ? new URL("/login", PORTAL_URL.origin).toString() : "/login";
 
 function isActive(item: NavItem, pathname: string) {
   if (item.href) return item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -202,7 +207,7 @@ export function Header() {
             )}
           </Link>
           <ThemeToggle />
-          <Button href="/login" size="sm">
+          <Button href={LOGIN_HREF} size="sm">
             <CircleUserRound className="size-4" /> Client area
           </Button>
         </div>
@@ -276,7 +281,7 @@ export function Header() {
             );
           })}
           <div className="mt-3 flex flex-col gap-2">
-            <Button href="/login" size="lg">
+            <Button href={LOGIN_HREF} size="lg">
               <CircleUserRound className="size-4" /> Client area
             </Button>
           </div>
