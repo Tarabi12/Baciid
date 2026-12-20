@@ -12,10 +12,18 @@ export function Hero({ subtitle }: { subtitle?: string }) {
       <HeroGrid />
       <Container className="relative grid items-center gap-14 py-20 lg:grid-cols-12 lg:gap-10 lg:py-28">
         <div className="rise-in lg:col-span-6">
-          <p className="kicker mb-5">Baciid Enterprise · Somalia</p>
-          <h1 className="text-balance text-4xl leading-[1.02] sm:text-5xl lg:text-[3.4rem]">
-            Run and <span className="accent-italic">grow</span> your business.
+          {/* The H1 names what we are and where, for search: "ICT solutions in Somalia".
+              It reads as the small kicker; the slogan below stays the visual headline. */}
+          <h1
+            className="kicker mb-5"
+            // The global h1 rule (display font, tight tracking) would override .kicker.
+            style={{ fontFamily: "inherit", letterSpacing: "0.16em", lineHeight: 1.5 }}
+          >
+            ICT solutions &amp; business technology in Somalia
           </h1>
+          <p className="font-display text-balance text-4xl font-bold leading-[1.02] tracking-[-0.01em] text-foreground sm:text-5xl lg:text-[3.4rem]">
+            Run and <span className="accent-italic">grow</span> your business.
+          </p>
 
           <p className="mt-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
             {subtitle ??

@@ -14,6 +14,24 @@ import { breadcrumbs, JsonLd, ORG_ID, SITE } from "@/lib/seo";
 
 // Pages are cached and refreshed when a post or comment changes (revalidatePath in the admin actions).
 export const revalidate = 600;
+
+/**
+ * Guides that explain a topic we also sell as a service point readers (and
+ * search engines) to that service page, so the guide supports the page instead
+ * of competing with it for the same search.
+ */
+const SERVICE_LINKS: Record<string, { text: string; label: string; href: string }> = {
+  "ict-solutions-in-somalia-guide": {
+    text: "Looking for an ICT partner in Somalia? See everything Baciid Enterprise offers, from ERP to websites and hosting.",
+    label: "ICT solutions in Somalia",
+    href: "/ict-solutions-somalia",
+  },
+  "what-is-erp": {
+    text: "Ready to put an ERP system to work in your business?",
+    label: "ERP solutions",
+    href: "/services/erp-solutions",
+  },
+};
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
@@ -187,6 +205,18 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={post.coverImage} alt={post.title} className="aspect-[16/9] w-full object-cover" />
             </figure>
+          )}
+
+          {SERVICE_LINKS[post.slug] && (
+            <aside className="mb-10 flex flex-col gap-3 rounded-xl border border-border bg-surface-muted p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-[15px] leading-relaxed text-foreground">{SERVICE_LINKS[post.slug].text}</p>
+              <Link
+                href={SERVICE_LINKS[post.slug].href}
+                className="shrink-0 text-[15px] font-semibold text-plum-700 underline-offset-4 hover:underline dark:text-plum-300"
+              >
+                {SERVICE_LINKS[post.slug].label} →
+              </Link>
+            </aside>
           )}
 
           {/* Contents, on small screens */}

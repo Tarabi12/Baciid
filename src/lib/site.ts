@@ -63,6 +63,11 @@ export const primaryNav: NavItem[] = [
         title: "Business Technology",
         items: [
           {
+            label: "ICT solutions in Somalia",
+            href: "/ict-solutions-somalia",
+            description: "Every service we offer, in one place.",
+          },
+          {
             label: "ERP Solutions",
             href: "/services/erp-solutions",
             description: "Organize and manage your business operations.",
